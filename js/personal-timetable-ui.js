@@ -162,7 +162,8 @@
       };
     }
     const state = candidateState(model, courseId);
-    if (!state || !state.selectable) {
+    if (!state?.eligible) return { changed: false, reason: "ineligible", courseIds: current };
+    if (!state.selectable) {
       return { changed: false, reason: "conflict", courseIds: current };
     }
     return { changed: true, reason: "selected", courseIds: [...new Set([...current, courseId])] };
@@ -176,7 +177,7 @@
       ? [...model.profile.manualSelectedCourseIds]
       : [];
     const candidate = candidateState(model, courseId);
-    if (!candidate || candidate.selected || !candidate.conflicts.length) {
+    if (!candidate?.eligible || candidate.selected || !candidate.conflicts.length) {
       return { changed: false, reason: "no-replacement-needed", courseIds: current };
     }
     const requiredConflictIds = candidate.conflicts

@@ -76,6 +76,20 @@ assert.equal(conflictCandidate.selectable, false);
 assert.deepEqual(conflictCandidate.conflicts[0].slots, [{ weekday: 1, period: 2 }]);
 assert.equal(ui.updateManualSelection(model, "manual-b").reason, "conflict");
 assert.equal(ui.updateManualSelection(model, "required-a").reason, "required-course");
+assert.equal(ui.updateManualSelection(model, "manual-c").reason, "ineligible");
+assert.deepEqual(ui.updateManualSelection(model, "manual-c").courseIds, profile.manualSelectedCourseIds);
+
+const otherHomeroom = ui.buildModel({
+  manifest,
+  dateKey: "2025-04-07",
+  courses,
+  entries: entries.map((value) => value.courseId === "manual-b"
+    ? { ...value, homeroomIds: ["grade1-2"] }
+    : value),
+  profileLoad: ready,
+});
+assert.equal(ui.updateManualSelection(otherHomeroom, "manual-b").reason, "ineligible");
+assert.equal(ui.replaceManualSelection(otherHomeroom, "manual-b").changed, false);
 assert.deepEqual(
   ui.updateManualSelection(model, "manual-a").courseIds,
   ["missing-course"],

@@ -33,8 +33,8 @@
 - 本人の学年・所属組に明示一致するentryだけを使う曜日・時限単位の複数時限 conflict、required/manual conflict source、required-required data error の検出
 - non-class entry visibility、`grades` と正式10 categoryのcandidate filter
 - profile未設定、破損・schemaVersion欠落/型不正、validな未対応future schema version、storage利用不能/read/write failureの状態分離
-- production pageのdata loading、profile setup、個人/学校全体切替、人間review済みB案の4段階wizard、曜日・時限focus候補、週間summary、manual授業の確認付き一括入れ替えへ接続済み
-- STEP 3の授業名から既存`course.html`へ移動し、通常版・デモ版を分離した`sessionStorage` draftにより、詳細確認後もSTEP、identity、選択内容、曜日・時限、scroll位置を復元。確定前のprofileは変更しない
+- production pageのdata loading、profile setup、個人/学校全体切替、4段階wizardへ接続済み。STEP 3はPCの週間グリッドとスマートフォンの曜日・時限切替を持ち、絞り込み、同一授業の強調表示、個人時間割プレビュー、影響時限付きの一括入れ替え、Undo・リセットに対応
+- STEP 3の授業名から既存`course.html`へ移動し、通常版・デモ版を分離した`sessionStorage` draftにより、詳細確認後もSTEP、identity、選択内容、曜日・時限、絞り込み、Undo履歴、scroll位置を復元。確定前のprofileは変更しない
 
 ### Course and syllabus management
 

@@ -173,71 +173,118 @@ def check_week_layout(browser, base):
     print("Passed dense weekly layout (320-1920px, five and seven days)", flush=True)
 
 
-def check_wizard(page, width, theme, folder):
+def open_wizard(page, grade=None, homeroom=0):
+    expect(page.locator("#calendar-button")).to_be_enabled()
+    expect(page.locator("#timetable-content")).to_have_attribute("aria-busy", "false")
     page.locator("#personal-settings-button").click()
-    page.locator("#personal-grade-choices label").first.click()
+    if grade is not None:
+        page.locator("#personal-grade-choices label").nth(grade - 1).click()
     page.locator("#personal-wizard-next").click()
-    page.locator("#personal-homeroom-choices label").first.click()
+    if grade is not None:
+        page.locator("#personal-homeroom-choices label").nth(homeroom).click()
     page.locator("#personal-wizard-next").click()
-    cols = page.locator(".personal-wizard-candidates").evaluate("el => getComputedStyle(el).gridTemplateColumns.split(' ').length")
-    assert cols == (1 if width == 390 else 2)
-    assert page.locator(".personal-weekly-item").count() > 0
-    for tab in page.locator("#personal-period-tabs button").all():
-        tab.click()
-        if page.locator(".personal-wizard-card.is-available").count() >= 2:
-            break
-    cards = page.locator(".personal-wizard-card.is-available")
-    course = cards.first.get_attribute("data-course-id")
-    alternative = cards.nth(1).get_attribute("data-course-id")
-    first = page.locator(f'[data-course-id="{course}"].personal-wizard-card')
-    first_select = first.locator(".personal-wizard-card__select")
+    expect(page.locator('[data-personal-step="3"]')).to_be_visible()
+
+
+def cards_for(page, course, root=".personal-candidate-table"):
+    return page.locator(f'{root} .personal-wizard-card[data-course-id="{course}"]')
+
+
+def selection_button(card):
+    return card.locator(".personal-wizard-card__select")
+
+
+def check_wizard(page, width, theme, folder):
+    open_wizard(page, grade=1)
+    mobile = width == 390
+    grid = page.locator(".personal-candidate-table")
+    if mobile:
+        expect(grid).to_be_hidden()
+        page.locator("#personal-period-3").click()
+        slot = page.locator("#personal-wizard-candidates")
+        preview_open = page.locator("#personal-preview-open")
+    else:
+        expect(grid).to_be_visible()
+        slot = grid.locator('[data-slot-key="1:3"]')
+        preview_open = page.locator("#personal-preview-expand")
+    candidates = slot.locator(".personal-wizard-card.is-available")
+    assert candidates.count() >= 6
+    course = candidates.first.get_attribute("data-course-id")
+    alternative = candidates.nth(1).get_attribute("data-course-id")
+    first = cards_for(page, course, "#personal-wizard-candidates" if mobile else '.personal-candidate-table [data-slot-key="1:3"]')
+    first_select = selection_button(first)
     first_title = first.locator(".personal-wizard-card__title")
-    first_select.click()
+    if not mobile:
+        first_title.hover()
+        expect(first).to_have_class("personal-wizard-card is-available is-linked")
+        first_select.focus()
+        expect(first).to_have_class("personal-wizard-card is-available is-linked")
+
+    if mobile:
+        first_select.tap()
+        assert page.locator("#personal-day-tabs .is-linked").count() >= 1
+    else:
+        first_select.click()
+        all_occurrences = cards_for(page, course)
+        expect(all_occurrences.locator('[aria-pressed="true"]')).to_have_count(all_occurrences.count())
     expect(first_select).to_have_attribute("aria-pressed", "true")
     first_select.click()
     expect(first_select).to_have_attribute("aria-pressed", "false")
-    first_select.click()
+    page.locator("#personal-undo").click()
     expect(first_select).to_have_attribute("aria-pressed", "true")
 
+    preview_open.click()
+    preview = page.locator("#personal-preview-dialog")
+    expect(preview).to_be_visible()
+    expect(preview.locator(f'[data-course-id="{course}"]').first).to_be_visible()
+    expect(preview.get_by_role("button", name="空き", exact=False).first).to_be_visible()
+    snapshot(page, folder, f"{width}-{theme}-wizard-preview")
+    preview.locator('[data-jump-slot="1:3"]').click()
+    expect(preview).to_be_hidden()
+
     key = "classview.demo.personalTimetable.profile"
+    session_key = "classview.demo.personalTimetable.wizardDraft.v1"
     assert page.evaluate("key => localStorage.getItem(key)", key) is None
-    selected_day = page.locator('#personal-day-tabs [aria-selected="true"]').get_attribute("id")
-    selected_period = page.locator('#personal-period-tabs [aria-selected="true"]').get_attribute("id")
-    dialog_scroll = page.locator("#personal-wizard-dialog").evaluate(
-        "el => { el.scrollTop = Math.min(120, el.scrollHeight - el.clientHeight); return el.scrollTop; }"
-    )
+    page.locator("#personal-grade-filter").select_option("2")
+    page.locator("#personal-category-filter").select_option("AI・データ")
+    expect(first_select).to_have_attribute("aria-pressed", "true")
     first_title.click()
     expect(page.locator(".course-header h1")).to_be_visible()
     assert parse_qs(urlsplit(page.url).query)["demo"] == ["1"]
     expect(page.locator(".course-demo-label")).to_have_text("デモデータ")
     snapshot(page, folder, f"{width}-{theme}-wizard-detail")
+    draft = page.evaluate("key => JSON.parse(sessionStorage.getItem(key))", session_key)
+    assert draft["gradeFilter"] == 2 and draft["categoryFilter"] == "AI・データ"
+    assert draft["undo"] == [[]] and draft["manualSelectedCourseIds"] == [course]
     assert page.evaluate("key => localStorage.getItem(key)", key) is None
-    personal_return = page.locator('[data-course-return="personal"]')
-    assert personal_return.count() == 1, page.url
-    personal_return.click()
-    expect(page.locator("#personal-wizard-dialog")).to_be_visible()
+    page.locator('[data-course-return="personal"]').click()
     expect(page.locator('[data-personal-step="3"]')).to_be_visible()
-    expect(page.locator(f"#{selected_day}")).to_have_attribute("aria-selected", "true")
-    expect(page.locator(f"#{selected_period}")).to_have_attribute("aria-selected", "true")
+    expect(page.locator("#personal-grade-filter")).to_have_value("2")
+    expect(page.locator("#personal-category-filter")).to_have_value("AI・データ")
     expect(first_select).to_have_attribute("aria-pressed", "true")
     expect(first_title).to_be_focused()
-    assert page.evaluate("sessionStorage.getItem('classview.demo.personalTimetable.wizardDraft.v1')") is None
+    expect(page.locator("#personal-undo")).to_be_enabled()
+    assert page.evaluate("key => sessionStorage.getItem(key)", session_key) is None
     assert page.evaluate("sessionStorage.getItem('classview.personalTimetable.wizardDraft.v1')") is None
-    if dialog_scroll:
-        page.wait_for_function(
-            "target => Math.abs(document.querySelector('#personal-wizard-dialog').scrollTop - target) <= 2",
-            arg=dialog_scroll,
-        )
+    page.wait_for_function(
+        "target => Math.abs(document.querySelector('#personal-wizard-dialog').scrollTop - target) <= 2",
+        arg=draft["dialogScrollTop"],
+    )
 
     first_title.click()
     expect(page.locator(".course-header h1")).to_be_visible()
     page.go_back()
-    expect(page.locator("#personal-wizard-dialog")).to_be_visible()
     expect(first_select).to_have_attribute("aria-pressed", "true")
-    assert page.evaluate("key => localStorage.getItem(key)", key) is None
-
+    page.locator("#personal-undo").click()
+    expect(page.locator("#personal-undo")).to_be_disabled()
+    page.locator("#personal-filter-reset").click()
+    expect(page.locator("#personal-grade-filter")).to_have_value("all")
+    expect(page.locator("#personal-category-filter")).to_have_value("all")
+    page.locator("#personal-grade-filter").select_option("1")
+    first_select.click()
+    page.locator("#personal-wizard-dialog").evaluate("dialog => { dialog.scrollTop = 0; }")
     snapshot(page, folder, f"{width}-{theme}-wizard")
-    page.locator(f'[data-course-id="{alternative}"] .personal-wizard-card__select').click()
+    selection_button(slot.locator(f'[data-course-id="{alternative}"]')).click()
     expect(page.locator("#personal-conflict-replace")).to_be_visible()
     snapshot(page, folder, f"{width}-{theme}-conflict")
     page.locator("#personal-conflict-replace").click()
@@ -251,14 +298,8 @@ def check_wizard(page, width, theme, folder):
     profile = page.evaluate("key => JSON.parse(localStorage.getItem(key))", key)
     assert profile["manualSelectedCourseIds"] == [alternative]
     original = page.evaluate("key => localStorage.getItem(key)", key)
-    page.locator("#personal-settings-button").click()
-    page.locator("#personal-wizard-next").click()
-    page.locator("#personal-wizard-next").click()
-    for tab in page.locator("#personal-period-tabs button").all():
-        tab.click()
-        if page.locator(".personal-wizard-card.is-available").count():
-            break
-    page.locator(".personal-wizard-card.is-available .personal-wizard-card__select").first.click()
+    open_wizard(page)
+    page.locator("#personal-reset").click()
     page.locator('#personal-wizard-dialog [data-personal-close]').first.click()
     assert page.evaluate("key => localStorage.getItem(key)", key) == original
     page.locator("#display-preferences-button").click()
@@ -267,6 +308,145 @@ def check_wizard(page, width, theme, folder):
     assert page.evaluate("key => localStorage.getItem(key)", key) == original
     page.locator("#school-mode-button").click()
     expect(page.locator("#school-mode-button")).to_have_attribute("aria-pressed", "true")
+
+
+def check_enrollment_cases(browser, base):
+    context = browser.new_context(viewport={"width": 1440, "height": 900})
+    page = context.new_page()
+    url = base + "?demo=1&date=2026-11-02"
+    page.goto(url)
+
+    for grade, group in product((1, 2, 3), (0, 1)):
+        open_wizard(page, grade, group)
+        expect(page.locator("#personal-grade-filter")).to_have_value(str(grade))
+        required = page.locator(".personal-candidate-table .is-required .personal-wizard-card__select").first
+        expect(required).to_have_attribute("aria-disabled", "true")
+        required.press("Enter")
+        expect(required).to_have_attribute("aria-pressed", "true")
+        available = page.locator(".personal-candidate-table .is-available .personal-wizard-card__select").first
+        available.press("Enter")
+        expect(page.locator("#personal-undo")).to_be_enabled()
+        page.locator("#personal-undo").click()
+        expect(page.locator("#personal-undo")).to_be_disabled()
+        page.locator('#personal-wizard-dialog [data-personal-close]').first.click()
+
+    def add_slot_freed_by_replacement(route):
+        response = route.fetch()
+        data = response.json()
+        entry = next(item for item in data["days"]["2026-11-02"] if item["courseId"] == "demo-visual-design")
+        data["days"]["2026-11-08"] = [{**entry, "entryId": "fixture-freed-slot", "period": 5}]
+        route.fulfill(response=response, json=data)
+
+    page.route("**/data/demo/timetable/2026-11.json*", add_slot_freed_by_replacement)
+    page.goto(url)
+    open_wizard(page, 1)
+    week_preview = page.locator("#personal-weekly-summary")
+    preview_summary = week_preview.locator(".personal-preview-count")
+    initial_preview = preview_summary.inner_text()
+    page.locator("#personal-grade-filter").select_option("2")
+    ineligible = page.locator(".personal-candidate-table .is-ineligible .personal-wizard-card__select").first
+    expect(ineligible).to_have_attribute("aria-disabled", "true")
+    ineligible.press("Enter")
+    expect(ineligible).to_have_attribute("aria-pressed", "false")
+    expect(preview_summary).to_have_text(initial_preview)
+    page.locator("#personal-grade-filter").select_option("1")
+
+    visual = cards_for(page, "demo-visual-design")
+    game = cards_for(page, "demo-game-prototyping")
+    cross = cards_for(page, "demo-cross-media")
+    required_conflict = cards_for(page, "demo-required-overlap")
+    selection_button(required_conflict.first).press("Enter")
+    expect(page.locator("#personal-conflict-replace")).to_be_hidden()
+    expect(page.locator("#personal-conflict-message")).to_contain_text("必修授業は解除できません")
+    page.locator("#personal-conflict-cancel").click()
+
+    selection_button(visual.first).press("Enter")
+    selection_button(game.first).press("Enter")
+    previous_preview = preview_summary.inner_text()
+    selection_button(cross.first).press("Enter")
+    changes = page.locator("#personal-conflict-list")
+    expect(changes.locator("section").nth(0).locator("li")).to_have_count(2)
+    expect(changes.get_by_text("追加される授業")).to_be_visible()
+    expect(changes.get_by_text("変更される時限")).to_be_visible()
+    expect(changes.locator("section", has_text="空く時限").locator("li")).to_have_text("日曜5限")
+    page.locator("#personal-conflict-replace").click()
+    assert cross.count() >= 2
+    expect(cross.locator('[aria-pressed="true"]')).to_have_count(cross.count())
+    expect(visual.locator('[aria-pressed="true"]')).to_have_count(0)
+    expect(game.locator('[aria-pressed="true"]')).to_have_count(0)
+    expect(week_preview.locator('[data-jump-slot="7:5"]')).to_have_attribute("aria-label", "日曜5限 空き")
+    assert week_preview.locator('[data-course-id="demo-cross-media"]').count() == cross.count()
+    page.locator("#personal-undo").click()
+    expect(selection_button(visual.first)).to_have_attribute("aria-pressed", "true")
+    expect(selection_button(game.first)).to_have_attribute("aria-pressed", "true")
+    expect(preview_summary).to_have_text(previous_preview)
+    page.locator("#personal-reset").click()
+    expect(preview_summary).to_have_text(initial_preview)
+    expect(week_preview.locator(".personal-preview-course.is-required").first).to_be_visible()
+    page.locator("#personal-undo").click()
+    expect(preview_summary).to_have_text(previous_preview)
+    assert page.evaluate("localStorage.getItem('classview.demo.personalTimetable.profile')") is None
+    assert page.evaluate("localStorage.getItem('classview.personalTimetable.profile')") is None
+    context.close()
+    print("Passed enrollment for all six demo cohorts, eligibility, multiple replacements and reset/undo", flush=True)
+
+
+
+def check_normal_enrollment(browser, base):
+    context = browser.new_context(viewport={"width": 1440, "height": 900})
+    page = context.new_page()
+    url = base + "timetable.html?demo=0&date=2025-04-21"
+
+    # Exercise ordinary-mode saving and data-driven axes without changing public data.
+    def resolve_term(route):
+        response = route.fetch()
+        manifest = response.json()
+        manifest["termPeriods"] = [{"term": "first", "startDate": "2025-04-01", "endDate": "2025-09-30"}]
+        route.fulfill(response=response, json=manifest)
+
+    def add_weekend_period(route):
+        response = route.fetch()
+        month = response.json()
+        entry = next(item for item in month["days"]["2025-04-21"] if item["courseId"] == "robotics-introduction")
+        month["days"]["2025-04-27"] = [{**entry, "entryId": "fixture-sunday", "period": 5}]
+        route.fulfill(response=response, json=month)
+
+    page.route("**/data/timetable/manifest.json*", resolve_term)
+    page.route("**/data/timetable/2025-04.json*", add_weekend_period)
+    page.goto(url)
+    open_wizard(page, 1)
+    grid = page.locator(".personal-candidate-table")
+    expect(grid.get_by_role("columnheader", name="日", exact=True)).to_be_visible()
+    sunday = grid.locator('[data-slot-key="7:5"]')
+    card = cards_for(page, "robotics-introduction", '.personal-candidate-table [data-slot-key="7:5"]')
+    expect(card).to_be_visible()
+    card.locator(".personal-wizard-card__title").hover()
+    expect(sunday).to_have_class("is-linked")
+    expect(grid.locator('.personal-wizard-card.is-linked[data-course-id="robotics-introduction"]')).to_have_count(
+        cards_for(page, "robotics-introduction").count()
+    )
+    selection_button(card).press("Enter")
+    page.locator("#personal-preview-expand").click()
+    expect(page.locator('#personal-expanded-preview [data-jump-slot="7:5"]')).to_contain_text(
+        card.locator(".personal-wizard-card__title").inner_text(),
+    )
+    page.locator('#personal-expanded-preview [data-jump-slot="7:5"]').click()
+    expect(sunday).to_be_focused()
+    assert page.evaluate("localStorage.getItem('classview.personalTimetable.profile')") is None
+    page.locator("#personal-wizard-next").click()
+    page.locator("#personal-wizard-save").click()
+    expect(page.locator("#personal-mode-button")).to_have_attribute("aria-pressed", "true")
+    page.reload()
+    expect(page.locator("#personal-mode-button")).to_have_attribute("aria-pressed", "true")
+    saved = page.evaluate("JSON.parse(localStorage.getItem('classview.personalTimetable.profile'))")
+    assert saved["manualSelectedCourseIds"] == ["robotics-introduction"]
+    assert page.evaluate("localStorage.getItem('classview.demo.personalTimetable.profile')") is None
+    page.goto(base + "?demo=1&date=2026-11-02")
+    expect(page.locator("#demo-mode-banner")).to_be_visible()
+    expect(page.locator("#school-mode-button")).to_have_attribute("aria-pressed", "true")
+    assert page.evaluate("JSON.parse(localStorage.getItem('classview.personalTimetable.profile'))") == saved
+    context.close()
+    print("Passed normal-mode save isolation, Sunday and extra period", flush=True)
 
 
 def check_view(browser, base, width, theme, folder):
@@ -341,6 +521,8 @@ if __name__ == "__main__":
         base = args.url.rstrip("/") + "/"
         check_fallback(browser, base)
         check_week_layout(browser, base)
+        check_enrollment_cases(browser, base)
+        check_normal_enrollment(browser, base)
         for width, theme in product((1440, 390), ("light", "dark")):
             check_view(browser, base, width, theme, args.screenshots)
         browser.close()

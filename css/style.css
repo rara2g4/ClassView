@@ -117,7 +117,8 @@
 }
 
 .personal-wizard-dialog::backdrop,
-.personal-conflict-dialog::backdrop { background: rgb(32 40 44 / 50%); }
+.personal-conflict-dialog::backdrop,
+.personal-preview-dialog::backdrop { background: rgb(32 40 44 / 50%); }
 .personal-wizard-dialog form { display: grid; gap: 0; min-height: min(760px, calc(100dvh - 34px)); }
 .personal-wizard-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; padding: 24px 28px 18px; border-bottom: 1px solid var(--color-line); }
 .personal-wizard-header h2 { margin: 2px 0 4px; font-size: 1.55rem; font-weight: 650; }
@@ -142,51 +143,105 @@
 .personal-choice-card input:focus-visible + label { outline: 3px solid var(--color-accent); outline-offset: 3px; }
 .personal-period-notice { max-width: 760px; margin-top: 22px !important; padding: 14px 16px; border-left: 3px solid var(--color-warning-line); background: var(--color-warning-soft); color: var(--color-warning) !important; }
 
-.personal-wizard-step--courses { padding-top: 22px; }
-.personal-wizard-workspace { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 24px; align-items: start; }
+.personal-wizard-dialog:has([data-personal-step="3"]:not([hidden])) {
+  width: min(1320px, 100% - 32px);
+}
+.personal-wizard-step--courses { padding-top: calc(16 * var(--space-unit)); }
+.personal-wizard-workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px); gap: calc(18 * var(--space-unit)); align-items: start; }
 .personal-wizard-browser { min-width: 0; }
-.personal-wizard-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; border: 1px solid var(--color-control-line); }
-.personal-wizard-tabs--period { grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(100%, 600px); margin-top: 12px; }
-.personal-wizard-tab { position: relative; min-height: 46px; border: 0; border-right: 1px solid var(--color-line); border-radius: 0; background: var(--color-panel); color: var(--color-subtle); }
-.personal-wizard-tab:last-child { border-right: 0; }
-.personal-wizard-tab[aria-selected="true"] { background: var(--color-accent-soft); color: var(--color-text); font-weight: 650; }
-.personal-wizard-tab.has-selection::after { position: absolute; right: 8px; bottom: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--color-accent); content: ""; }
-.personal-wizard-slot-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 24px 0 12px; }
-.personal-wizard-slot-heading h4 { margin: 0; font-size: 1.08rem; font-weight: 650; }
-.personal-wizard-slot-heading span { color: var(--color-subtle); font-size: .82rem; }
-.personal-selection-status { margin: 0 0 10px; padding: 8px 10px; border-left: 3px solid var(--color-accent); background: var(--color-accent-soft); font-size: .84rem; }
-.personal-selection-status.is-error { border-left-color: var(--color-error); background: var(--color-error-soft); color: var(--color-error); }
-.personal-wizard-candidates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(8 * var(--space-unit)); }
-.personal-wizard-card { position: relative; display: grid; min-height: calc(72 * var(--space-unit)); border: 1px solid var(--color-line); border-radius: 2px; background: var(--color-panel); color: var(--color-text); text-align: left; }
-.personal-wizard-card:hover { border-color: var(--color-accent); }
+.personal-week-filters, .personal-week-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 6px 12px; margin-bottom: calc(9 * var(--space-unit)); }
+.personal-week-filters label { display: grid; min-width: 0; gap: 2px; color: var(--color-subtle); font-size: .8rem; }
+.personal-week-filters select,
+.personal-week-filters button,
+.personal-week-actions button,
+.personal-weekly-summary__heading button {
+  max-width: 100%;
+  min-height: 44px;
+  padding: 5px 9px;
+  border: 1px solid var(--color-control-line);
+  border-radius: 2px;
+  background: var(--color-panel);
+  color: var(--color-text);
+  font-size: .82rem;
+}
+.personal-week-filters button:disabled, .personal-week-actions button:disabled { opacity: .55; cursor: default; }
+#personal-candidate-count { margin-left: auto; padding: 8px 0; color: var(--color-subtle); font-size: .8rem; }
+#personal-preview-open { display: none; }
+.personal-mobile-candidates { display: none; }
+.personal-wizard-tabs { display: flex; flex-wrap: wrap; gap: 3px; margin-bottom: calc(6 * var(--space-unit)); }
+.personal-wizard-tab { position: relative; flex: 1 0 auto; min-height: 44px; padding: 4px 10px; border: 1px solid var(--color-control-line); border-radius: 2px; background: var(--color-panel); color: var(--color-text); }
+.personal-wizard-tab[aria-selected="true"] { background: var(--color-accent); color: var(--color-on-accent); font-weight: 650; }
+.personal-wizard-tab.has-selection::after { margin-inline-start: 3px; content: "·"; font-weight: 750; }
+.personal-wizard-tab.is-linked { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+.personal-wizard-tab.is-linked[aria-selected="true"] { outline-color: var(--color-on-accent); }
+#personal-slot-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin: calc(10 * var(--space-unit)) 0 calc(6 * var(--space-unit)); font-size: 1rem; }
+.personal-wizard-step > .personal-selection-status.visually-hidden { margin: 0; padding: 0; }
+.personal-wizard-step > .personal-selection-status:not(.visually-hidden) { margin: 6px 0 10px; padding: 6px 9px; border-left: 3px solid var(--color-accent); background: var(--color-accent-soft); font-size: .84rem; }
+.personal-wizard-step > .personal-selection-status.is-error { border-left-color: var(--color-error); background: var(--color-error-soft); color: var(--color-error); }
+
+.personal-week-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.personal-week-table th, .personal-week-table td { border: 1px solid var(--color-line); vertical-align: top; }
+.personal-week-table th { padding: 4px; background: var(--color-surface); font-size: .75rem; text-align: left; }
+.personal-week-period { width: 4.65rem; }
+.personal-week-time { display: block; color: var(--color-subtle); font-size: .65rem; font-weight: 500; }
+.personal-candidate-table thead th { position: sticky; z-index: 3; top: 0; box-shadow: 0 1px var(--color-line); }
+.personal-candidate-table td { padding: calc(4 * var(--space-unit)); scroll-margin-block: 38px 100px; }
+.personal-candidate-table td.is-linked { background: var(--color-accent-soft); }
+.personal-candidate-table td:focus { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+.personal-slot-cards { display: grid; gap: calc(4 * var(--space-unit)); }
+.personal-week-empty { margin: 0; padding: 3px; color: var(--color-subtle); font-size: .76rem; overflow-wrap: anywhere; }
+
+.personal-wizard-card { position: relative; display: grid; min-width: 0; min-height: max(44px, calc(49 * var(--space-unit))); border: 1px solid var(--color-line); border-radius: 2px; background: var(--color-surface); color: var(--color-text); text-align: left; }
 .personal-wizard-card__select { position: absolute; z-index: 0; inset: 0; width: 100%; border: 0; border-radius: 0; background: transparent; cursor: pointer; }
+.personal-wizard-card__select[aria-disabled="true"] { cursor: default; }
 .personal-wizard-card__select:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -3px; }
-.personal-wizard-card__content { position: relative; z-index: 1; display: grid; gap: calc(5 * var(--space-unit)); padding: calc(11 * var(--space-unit)) calc(13 * var(--space-unit)); pointer-events: none; }
-.personal-wizard-card__title-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 10px; }
-.personal-wizard-card__title { position: relative; z-index: 2; color: inherit; overflow-wrap: anywhere; font-size: .94rem; font-weight: 650; line-height: 1.35; pointer-events: auto; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: .18em; }
-.personal-wizard-card__title:hover { color: var(--color-accent); text-decoration-color: currentColor; }
-.personal-wizard-card__title:focus-visible { border-radius: 1px; outline: 2px solid var(--color-accent); outline-offset: 2px; text-decoration-color: currentColor; }
-.personal-wizard-card__state { display: flex; align-items: center; gap: 5px; }
+.personal-wizard-card__content { position: relative; z-index: 1; display: grid; align-content: start; gap: 3px; padding: calc(5 * var(--space-unit)) calc(6 * var(--space-unit)); pointer-events: none; }
+.personal-wizard-card__title-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 3px; }
+.personal-wizard-card__title { position: relative; z-index: 2; justify-self: start; color: var(--color-accent); overflow-wrap: anywhere; font-size: .83rem; font-weight: 650; line-height: 1.35; pointer-events: auto; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: .18em; }
+.personal-wizard-card__title:hover, .personal-wizard-card__title:focus-visible { text-decoration-color: currentColor; }
+.personal-wizard-card__state { display: flex; align-items: center; gap: 3px; }
 .personal-state-icon { width: 20px; height: 20px; flex: none; }
-.personal-wizard-card__state-label { font-size: .7rem; font-weight: 650; }
-.personal-wizard-card__details { color: var(--color-subtle); font-size: .72rem; line-height: 1.35; }
-.personal-wizard-card.is-selected { border-color: var(--color-accent); background: var(--color-accent-soft); box-shadow: inset 3px 0 var(--color-accent); color: var(--color-accent); }
+.personal-wizard-card__state .personal-state-icon { width: .95rem; height: .95rem; }
+.personal-wizard-card__state-label { font-size: .68rem; font-weight: 650; }
+.personal-wizard-card__details { color: var(--color-subtle); font-size: .69rem; line-height: 1.35; overflow-wrap: anywhere; }
+.personal-wizard-card.is-selected { border-color: var(--color-accent); background: var(--color-accent-soft); box-shadow: inset 3px 0 var(--color-accent); }
 .personal-wizard-card.is-required { border-color: var(--color-warning-line); background: var(--color-warning-soft); box-shadow: inset 3px 0 var(--color-warning-line); }
 .personal-wizard-card.is-required .personal-wizard-card__state { color: var(--color-warning); }
-.personal-wizard-card.is-blocked { border-color: var(--color-line); background: var(--color-surface); color: var(--color-subtle); }
-.personal-wizard-card.is-blocked .personal-wizard-card__details { color: var(--color-subtle); }
+.personal-wizard-card.is-ineligible, .personal-wizard-card.is-blocked { color: var(--color-subtle); }
+.personal-wizard-card.is-linked { outline: 2px solid var(--color-accent); outline-offset: -2px; }
 .personal-wizard-empty { grid-column: 1 / -1; margin: 0; padding: 20px; border: 1px solid var(--color-line); color: var(--color-subtle); text-align: center; }
 
-.personal-weekly-summary { border: 1px solid var(--color-line); background: var(--color-surface); }
-.personal-weekly-summary__heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 13px 14px; border-bottom: 1px solid var(--color-line); }
-.personal-weekly-summary__heading h4 { margin: 0; font-size: .95rem; font-weight: 650; }
-.personal-weekly-summary__heading span { color: var(--color-subtle); font-size: .74rem; }
-.personal-weekly-day { padding: calc(9 * var(--space-unit)) calc(10 * var(--space-unit)); border-bottom: 1px solid var(--color-line); }
-.personal-weekly-day:last-child { border-bottom: 0; }
-.personal-weekly-day h4 { margin: 0 0 5px; color: var(--color-subtle); font-size: .72rem; font-weight: 650; }
-.personal-weekly-item { display: grid; width: 100%; grid-template-columns: 3.2rem minmax(0, 1fr); gap: 7px; padding: 5px 4px; border: 0; background: transparent; color: var(--color-text); text-align: left; font-size: .76rem; }
-.personal-weekly-item:hover { background: var(--color-accent-soft); }
-.personal-weekly-empty { margin: 0; color: var(--color-subtle); font-size: .73rem; }
+.personal-weekly-summary { position: sticky; top: 10px; min-width: 0; border: 1px solid var(--color-line); padding: calc(10 * var(--space-unit)); }
+.personal-weekly-summary__heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.personal-weekly-summary__heading h2, .personal-weekly-summary__heading h4 { margin: 0; font-size: 1rem; font-weight: 650; }
+.personal-preview-count { margin: 2px 0 calc(8 * var(--space-unit)); color: var(--color-subtle); font-size: .8rem; }
+.personal-preview-table th { text-align: center; }
+.personal-preview-table .personal-week-period { width: 2rem; }
+.personal-preview-table td { padding: 0; }
+.personal-weekly-item { display: grid; width: 100%; min-height: 44px; align-content: center; padding: calc(4 * var(--space-unit)) 2px; border: 0; border-radius: 0; background: var(--color-panel); color: var(--color-subtle); text-align: center; font-size: .68rem; line-height: 1.35; overflow-wrap: anywhere; }
+.personal-weekly-item.has-courses, .personal-weekly-item:hover { background: var(--color-accent-soft); color: var(--color-accent); }
+.personal-weekly-item:focus-visible { outline-offset: -2px; }
+.personal-preview-course + .personal-preview-course { margin-top: 3px; padding-top: 3px; border-top: 1px solid var(--color-line); }
+.personal-preview-course.is-required { color: var(--color-warning); }
+.personal-preview-course small { display: block; font-size: .66rem; }
+.personal-preview-course.is-linked { text-decoration: underline; }
+.personal-preview-dialog { width: min(610px, 100% - 24px); max-height: calc(100dvh - 24px); padding: calc(14 * var(--space-unit)); border: 1px solid var(--color-control-line); border-radius: 3px; }
+.personal-preview-dialog .personal-weekly-item { font-size: .8rem; }
+#personal-conflict-list { display: grid; gap: 8px; margin-top: 8px; }
+#personal-conflict-list h3 { margin: 0; font-size: .86rem; }
+#personal-conflict-list ul { margin-top: 2px; overflow-wrap: anywhere; }
+
+@media (max-width: 1100px) {
+  .personal-wizard-workspace { grid-template-columns: minmax(0, 1fr); }
+  .personal-week-candidates, .personal-weekly-summary { display: none; }
+  .personal-mobile-candidates { display: block; }
+  .personal-wizard-card__content { padding: calc(9 * var(--space-unit)) calc(11 * var(--space-unit)); }
+  .personal-wizard-card__title { font-size: .95rem; }
+  .personal-wizard-card__details { font-size: .74rem; }
+  #personal-preview-open:not([hidden]) { display: flex; flex: 1 0 100%; align-items: center; justify-content: space-between; }
+  .personal-wizard-dialog:has([data-personal-step="3"]:not([hidden])) .personal-wizard-actions { gap: 6px 12px; }
+  #personal-preview-open span { margin-inline-start: 4px; }
+}
 
 .personal-review-profile { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0; }
 .personal-review-profile span { padding: 6px 10px; border: 1px solid var(--color-control-line); background: var(--color-surface); font-size: .82rem; }
@@ -196,6 +251,11 @@
 .personal-review-course span { color: var(--color-subtle); font-size: .74rem; }
 
 .personal-wizard-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: auto; padding: 16px 28px; border-top: 1px solid var(--color-line); background: var(--color-surface); }
+.personal-wizard-dialog:has([data-personal-step="3"]:not([hidden])) .personal-wizard-actions {
+  position: sticky;
+  z-index: 4;
+  bottom: 0;
+}
 .personal-wizard-actions > div { display: flex; gap: 8px; }
 .personal-wizard-actions button,
 .personal-conflict-dialog__actions button { min-height: 42px; padding: 8px 15px; border: 1px solid var(--color-control-line); border-radius: 2px; background: var(--color-panel); }
@@ -230,14 +290,13 @@
   .personal-wizard-step h3 { font-size: 1.15rem; }
   .personal-choice-grid { grid-template-columns: 1fr; }
   .personal-choice-card label { min-height: 58px; }
-  .personal-wizard-workspace { grid-template-columns: 1fr; }
-  .personal-wizard-tabs { overflow-x: auto; }
-  .personal-wizard-tab { min-width: 58px; }
-  .personal-wizard-tabs--period { width: 100%; }
-  .personal-wizard-candidates,
+  .personal-wizard-dialog:has([data-personal-step="3"]:not([hidden])) { width: 100%; }
+  .personal-week-filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); column-gap: 8px; }
+  .personal-week-filters label { grid-template-columns: minmax(0, 1fr); }
+  .personal-week-filters select { width: 100%; min-width: 0; }
+  .personal-week-filters button { justify-self: start; }
+  #personal-candidate-count { white-space: nowrap; }
   .personal-review-courses { grid-template-columns: 1fr; }
-  .personal-wizard-card { min-height: calc(68 * var(--space-unit)); }
-  .personal-weekly-summary { order: 2; }
   .personal-wizard-actions { position: sticky; bottom: 0; z-index: 3; padding: 12px 16px; }
   .personal-wizard-actions button { padding-inline: 11px; }
   .personal-conflict-dialog { width: calc(100% - 24px); padding: 18px; }
