@@ -194,6 +194,17 @@ def selection_button(card):
     return card.locator(".personal-wizard-card__select")
 
 
+def click_card_body(control, touch=False):
+    # The card overlays an independent title link. Use the right edge, outside the link.
+    control.evaluate("button => button.scrollIntoView({block: 'center'})")
+    box = control.bounding_box()
+    position = {"x": box["width"] - 5, "y": box["height"] / 2}
+    if touch:
+        control.tap(position=position)
+    else:
+        control.click(position=position)
+
+
 def check_wizard(page, width, theme, folder):
     open_wizard(page, grade=1)
     mobile = width == 390
@@ -221,14 +232,14 @@ def check_wizard(page, width, theme, folder):
         expect(first).to_have_class("personal-wizard-card is-available is-linked")
 
     if mobile:
-        first_select.tap()
+        click_card_body(first_select, touch=True)
         assert page.locator("#personal-day-tabs .is-linked").count() >= 1
     else:
-        first_select.click()
+        click_card_body(first_select)
         all_occurrences = cards_for(page, course)
         expect(all_occurrences.locator('[aria-pressed="true"]')).to_have_count(all_occurrences.count())
     expect(first_select).to_have_attribute("aria-pressed", "true")
-    first_select.click()
+    click_card_body(first_select)
     expect(first_select).to_have_attribute("aria-pressed", "false")
     page.locator("#personal-undo").click()
     expect(first_select).to_have_attribute("aria-pressed", "true")
@@ -281,10 +292,10 @@ def check_wizard(page, width, theme, folder):
     expect(page.locator("#personal-grade-filter")).to_have_value("all")
     expect(page.locator("#personal-category-filter")).to_have_value("all")
     page.locator("#personal-grade-filter").select_option("1")
-    first_select.click()
+    click_card_body(first_select)
     page.locator("#personal-wizard-dialog").evaluate("dialog => { dialog.scrollTop = 0; }")
     snapshot(page, folder, f"{width}-{theme}-wizard")
-    selection_button(slot.locator(f'[data-course-id="{alternative}"]')).click()
+    click_card_body(selection_button(slot.locator(f'[data-course-id="{alternative}"]')))
     expect(page.locator("#personal-conflict-replace")).to_be_visible()
     snapshot(page, folder, f"{width}-{theme}-conflict")
     page.locator("#personal-conflict-replace").click()
