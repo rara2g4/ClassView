@@ -8,6 +8,7 @@ const personalUi = require("../../../js/personal-timetable-ui.js");
 
 const repoRoot = path.resolve(__dirname, "../../..");
 const wizardSource = fs.readFileSync(path.join(repoRoot, "js/personal-timetable-wizard.js"), "utf8");
+const weekSource = fs.readFileSync(path.join(repoRoot, "js/personal-timetable-week.js"), "utf8");
 const productionManifest = JSON.parse(fs.readFileSync(path.join(repoRoot, "data/timetable/manifest.json"), "utf8"));
 
 for (const htmlName of ["index.html", "timetable.html"]) {
@@ -19,6 +20,8 @@ for (const htmlName of ["index.html", "timetable.html"]) {
   assert.match(html, /id="personal-day-tabs"/);
   assert.match(html, /id="personal-period-tabs"/);
   assert.match(html, /id="personal-weekly-summary"/);
+  assert.match(html, /id="personal-week-candidates"/);
+  assert.match(html, /id="personal-preview-dialog"/);
   assert.match(html, /id="personal-conflict-dialog"/);
   assert.equal(html.includes("personal-course-selector"), false);
   assert.equal(html.includes("personal-filter-dialog"), false);
@@ -28,7 +31,7 @@ assert.match(wizardSource, /createDraftProfile/);
 assert.match(wizardSource, /updateManualSelection/);
 assert.match(wizardSource, /replaceManualSelection/);
 assert.match(wizardSource, /periodContextForDate/);
-assert.match(wizardSource, /personal\.matchAudience/);
+assert.match(weekSource, /personal\.matchAudience/);
 assert.match(wizardSource, /aria-haspopup/);
 assert.match(wizardSource, /arrow-left-right/);
 assert.match(wizardSource, /calendar-x/);
@@ -109,4 +112,4 @@ const replacement = personalUi.replaceManualSelection(selectedModel, "manual-b")
 assert.equal(replacement.changed, true);
 assert.deepEqual(replacement.courseIds, ["manual-b"]);
 
-console.log("Personal timetable B production integration tests passed.");
+console.log("Personal timetable weekly wizard integration tests passed.");

@@ -696,6 +696,9 @@
     );
     const scopedEntries = scopeEntriesForProfile(entries, profile);
     const slotsByCourse = courseSlots(scopedEntries.applicableEntries);
+    const eligibleIds = new Set(scopedEntries.applicableEntries
+      .filter((entry) => entry.kind === "class" && slotFromEntry(entry))
+      .map((entry) => entry.courseId));
     const detailsFor = (courseId) => {
       const item = enrollmentItems.get(courseId) || { courseId, required: false, manual: true };
       const source = enrollmentSource(item);
@@ -733,8 +736,9 @@
         : [...coursesById.keys()],
     );
     const candidateStates = candidateIds.map((courseId) => {
+      const eligible = coursesById.has(courseId) && eligibleIds.has(courseId);
       if (effectiveSet.has(courseId)) {
-        return { courseId, selected: true, selectable: true, conflicts: [] };
+        return { courseId, eligible, selected: true, selectable: eligible, conflicts: [] };
       }
       const conflicts = effectiveIds.flatMap((selectedId) => {
         const slots = intersectSlots(
@@ -745,8 +749,9 @@
       });
       return {
         courseId,
+        eligible,
         selected: false,
-        selectable: conflicts.length === 0,
+        selectable: eligible && conflicts.length === 0,
         conflicts,
       };
     });

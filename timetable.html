@@ -9,13 +9,14 @@
     <script src="js/display-preferences.js?v=1"></script>
     <link
       rel="stylesheet"
-      href="css/style.css?v=20261125T0610133834372Z"
+      href="css/style.css?v=20261128T1953117715469Z"
       data-site-stylesheet
       data-site-href="css/style.css"
     >
     <script src="js/site-loader.js?v=1" defer></script>
     <script data-site-src="js/personal-timetable.js"></script>
     <script data-site-src="js/personal-timetable-ui.js"></script>
+    <script data-site-src="js/personal-timetable-week.js"></script>
     <script data-site-src="js/personal-timetable-wizard.js"></script>
     <script data-site-src="js/timetable-calendar.js"></script>
     <script data-site-src="js/timetable.js"></script>
@@ -135,21 +136,33 @@
 
           <section class="personal-wizard-step personal-wizard-step--courses" data-personal-step="3" hidden>
             <h3 class="visually-hidden" tabindex="-1">履修する授業を選択してください</h3>
+            <div class="personal-week-filters">
+              <label>学年 <select id="personal-grade-filter"><option value="all">全学年</option><option value="1">1年生</option><option value="2">2年生</option><option value="3">3年生</option></select></label>
+              <label>分野 <select id="personal-category-filter"><option value="all">すべての分野</option></select></label>
+              <button id="personal-filter-reset" type="button">絞り込み解除</button>
+              <span id="personal-candidate-count" role="status"></span>
+            </div>
+            <div class="personal-week-actions">
+              <button id="personal-undo" type="button" disabled>元に戻す</button>
+              <button id="personal-reset" type="button" disabled>選択をリセット</button>
+            </div>
+            <p id="personal-selection-status" class="personal-selection-status" role="status" aria-live="polite"></p>
             <div class="personal-wizard-workspace">
               <div class="personal-wizard-browser">
-                <div id="personal-day-tabs" class="personal-wizard-tabs" role="tablist" aria-label="曜日"></div>
-                <div id="personal-period-tabs" class="personal-wizard-tabs personal-wizard-tabs--period" role="tablist" aria-label="時限"></div>
-                <div class="personal-wizard-slot-heading">
-                  <h4 id="personal-slot-heading">月曜日・1限</h4>
-                  <span id="personal-candidate-count">0件の候補</span>
+                <div id="personal-week-candidates" class="personal-week-candidates"></div>
+                <div class="personal-mobile-candidates">
+                  <div id="personal-day-tabs" class="personal-wizard-tabs" role="tablist" aria-label="曜日"></div>
+                  <div id="personal-period-tabs" class="personal-wizard-tabs personal-wizard-tabs--period" role="tablist" aria-label="時限"></div>
+                  <div id="personal-mobile-slot" role="tabpanel" aria-labelledby="personal-slot-heading">
+                    <h4 id="personal-slot-heading" tabindex="-1"></h4>
+                    <div id="personal-wizard-candidates" class="personal-wizard-candidates"></div>
+                  </div>
                 </div>
-                <p id="personal-selection-status" class="personal-selection-status" role="status" aria-live="polite" hidden></p>
-                <div id="personal-wizard-candidates" class="personal-wizard-candidates"></div>
               </div>
               <aside class="personal-weekly-summary" aria-labelledby="personal-weekly-heading">
                 <div class="personal-weekly-summary__heading">
-                  <h4 id="personal-weekly-heading">選択中の1週間</h4>
-                  <span id="personal-selected-summary">0科目・0コマ</span>
+                  <h4 id="personal-weekly-heading">個人時間割</h4>
+                  <button id="personal-preview-expand" type="button" aria-haspopup="dialog" aria-controls="personal-preview-dialog">拡大</button>
                 </div>
                 <div id="personal-weekly-summary"></div>
               </aside>
@@ -164,6 +177,7 @@
 
           <p id="personal-wizard-error" class="error-message" role="alert" hidden></p>
           <footer class="personal-wizard-actions">
+            <button id="personal-preview-open" class="button-primary" type="button" hidden aria-haspopup="dialog" aria-controls="personal-preview-dialog">個人時間割を見る <span id="personal-mobile-summary"></span></button>
             <button type="button" data-personal-close>キャンセル</button>
             <div>
               <button id="personal-wizard-back" type="button" hidden>戻る</button>
@@ -174,13 +188,21 @@
         </form>
       </dialog>
 
+      <dialog id="personal-preview-dialog" class="personal-preview-dialog" aria-labelledby="personal-preview-title">
+        <header class="personal-weekly-summary__heading">
+          <h2 id="personal-preview-title">個人時間割</h2>
+          <form method="dialog"><button class="personal-dialog__close" aria-label="閉じる">×</button></form>
+        </header>
+        <div id="personal-expanded-preview"></div>
+      </dialog>
+
       <dialog id="personal-conflict-dialog" class="personal-conflict-dialog" aria-labelledby="personal-conflict-title">
         <div class="personal-conflict-dialog__body">
           <div id="personal-conflict-icon" class="personal-conflict-dialog__icon" aria-hidden="true"></div>
           <div>
             <h2 id="personal-conflict-title">授業を入れ替えますか？</h2>
             <p id="personal-conflict-message"></p>
-            <ul id="personal-conflict-list"></ul>
+            <div id="personal-conflict-list"></div>
           </div>
         </div>
         <div class="personal-conflict-dialog__actions">
