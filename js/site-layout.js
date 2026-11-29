@@ -44,37 +44,95 @@
     return url.href;
   }
 
-  function readScheduleReturn() {
-    const value = params.get("return");
+  const schedulePages = ["index.html", "timetable.html", "./"];
+  const demoMode = params.get("demo") === "1" || (params.get("demo") !== "0" && Boolean(calendar));
+  const mode = demoMode ? "1" : "0";
+  const scheduleStateKey = (value) => `classview.navigation.schedule.${value}`;
+
+  function readTab(key) {
+    try { return JSON.parse(sessionStorage.getItem(key)); }
+    catch { return null; }
+  }
+
+  function writeTab(key, value) {
+    try { sessionStorage.setItem(key, JSON.stringify(value)); }
+    catch { /* Navigation remains available without tab storage. */ }
+  }
+
+  function localPage(value, pages) {
     if (!value) return null;
     try {
       const url = new URL(value, document.baseURI);
-      if (url.origin !== location.origin) return null;
-      const isSchedule = ["index.html", "timetable.html", "./"].some(
-        (name) => url.pathname === new URL(name, document.baseURI).pathname,
-      );
-      return isSchedule ? url.searchParams : null;
+      if (url.origin !== location.origin || url.username || url.password) return null;
+      return pages.some((name) => url.pathname === new URL(name, document.baseURI).pathname) ? url : null;
     } catch {
       return null;
     }
   }
-  const scheduleReturn = readScheduleReturn();
-  const mode = params.get("demo");
-  const scope = scheduleReturn?.get("scope");
+
+  function returnPage(source) {
+    if (!["timetable", "personal", "catalog"].includes(source)) return null;
+    const url = localPage(params.get("return"), source === "catalog" ? ["courses.html"] : schedulePages);
+    if (!url || (url.searchParams.has("demo") && url.searchParams.get("demo") !== mode)) return null;
+    url.searchParams.set("demo", mode);
+    return url;
+  }
+
+  function scheduleUrl(scope, targetMode = mode) {
+    const origin = calendar ? new URL(location.href) : returnPage(params.get("from"));
+    const remembered = targetMode === mode && origin && localPage(origin.href, schedulePages)
+      ? origin : localPage(readTab(scheduleStateKey(targetMode)), schedulePages);
+    const url = remembered || new URL("index.html", document.baseURI);
+    url.searchParams.delete("resumePersonal");
+    url.searchParams.set("demo", targetMode);
+    if (scope) url.searchParams.set("scope", scope);
+    return url.href;
+  }
+
+  function rememberSchedule() {
+    writeTab(scheduleStateKey(mode), scheduleUrl());
+    refreshModeLinks();
+  }
+
+  let followedKey;
+  root.addEventListener("click", (event) => {
+    const target = event.target.closest("[data-return-key]");
+    if (target) followedKey = target.dataset.returnKey;
+  });
+
+  function rememberView(kind, extra = {}) {
+    const focus = followedKey || document.activeElement?.dataset.returnKey;
+    writeTab(`classview.navigation.view.${mode}.${kind}`, {
+      page: location.pathname + location.search, scroll: window.scrollY, focus, ...extra,
+    });
+    followedKey = undefined;
+  }
+
+  function savedView(kind) {
+    const saved = readTab(`classview.navigation.view.${mode}.${kind}`);
+    return saved?.page === location.pathname + location.search ? saved : null;
+  }
+
+  function restoreView(saved) {
+    if (!saved) return;
+    requestAnimationFrame(() => {
+      const target = saved.focus && [...root.querySelectorAll("[data-return-key]")]
+        .find((item) => item.dataset.returnKey === saved.focus && item.getClientRects().length);
+      target?.focus({ preventScroll: true });
+      window.scrollTo(0, saved.scroll);
+    });
+  }
 
   function destination(id, kind, label) {
     const existing = document.getElementById(id);
     const target = existing || element("a", "site-navigation__link");
     if (!existing) {
-      target.href = navigationUrl("index.html", {
-        scope: kind, demo: mode, date: scheduleReturn?.get("date"), view: scheduleReturn?.get("view"),
-      });
-      if (scope === kind) target.setAttribute("aria-current", "page");
+      target.href = scheduleUrl(kind);
     }
     return labelled(target, kind === "school" ? "school" : "calendar", label);
   }
 
-  courses.href = navigationUrl("courses.html", { demo: mode === "1" ? mode : null });
+  courses.href = navigationUrl("courses.html", { demo: mode });
   if (params.get("from") === "catalog") courses.setAttribute("aria-current", "page");
   links.replaceChildren(
     destination("personal-mode-button", "personal", "自分の時間割"),
@@ -89,6 +147,19 @@
   const support = element("div", "cv-support");
   sidebar.replaceChildren(brand, links, actions, context, support);
   actions.append(settings);
+  const modePanel = element("div", "cv-mode");
+  const modeLabel = element("span", "", demoMode ? "デモモード（架空データ）" : "通常版");
+  const modeLink = element("a", "", demoMode ? "通常版へ" : "デモを試す");
+  modePanel.append(modeLabel, modeLink);
+  sidebar.append(modePanel);
+
+  function refreshModeLinks() {
+    brand.href = scheduleUrl();
+    const opposite = demoMode ? "0" : "1";
+    modeLink.href = calendar ? scheduleUrl("", opposite) : navigationUrl("courses.html", { demo: opposite });
+  }
+
+  refreshModeLinks();
   sidebar.before(shell);
   shell.append(sidebar, root);
   document.documentElement.classList.add("classview-v2");
@@ -103,7 +174,7 @@
       toolbar.querySelector(".timetable-date-navigation"));
     right.append(toolbar.querySelector(".timetable-view-switch"), document.querySelector("#personal-settings-button"));
     toolbar.append(title, right);
-    dateButton.textContent = "カレンダー・補助情報";
+    dateButton.textContent = "カレンダー";
     dateButton.classList.add("cv-secondary", "cv-mobile-context");
     dateButton.setAttribute("aria-expanded", "false");
     dateButton.removeAttribute("aria-haspopup");
@@ -113,9 +184,7 @@
     context.append(calendar);
     root.querySelector(".timetable-date-row").remove();
     root.querySelector(".personal-timetable-controls").remove();
-    support.append(summary, root.querySelector(".timetable-notice"),
-      document.querySelector("#demo-mode-banner"), root.querySelector(".demo-mode-entry"));
-    if (!support.parentNode) sidebar.append(support);
+    support.append(summary, root.querySelector(".timetable-notice"));
 
     const wizard = document.querySelector("#personal-wizard-dialog");
     const form = wizard.querySelector("#personal-wizard-form");
@@ -144,36 +213,48 @@
     const input = document.querySelector("#keyword");
     input.before(icon("search"));
     context.append(filters);
-    const trigger = element("button", "cv-secondary cv-mobile-context", "絞り込み");
+    const trigger = contextToggle("絞り込み", filters.id);
+    trigger.id = "course-filter-toggle";
+    const mobile = matchMedia("(max-width: 760px)");
+    const clear = document.querySelector("#course-filter-clear");
+    const syncFilters = () => {
+      (mobile.matches ? root.querySelector(".results-header") : filters).append(clear);
+      for (const group of filters.querySelectorAll(".cv-filter-group")) group.open = !mobile.matches;
+    };
+    mobile.addEventListener("change", syncFilters);
+    syncFilters();
+  }
+
+  function contextToggle(label, controls) {
+    const trigger = element("button", "cv-secondary cv-mobile-context", label);
     trigger.type = "button";
-    trigger.setAttribute("aria-controls", filters.id);
+    trigger.setAttribute("aria-controls", controls);
     trigger.setAttribute("aria-expanded", "false");
     trigger.addEventListener("click", () => {
       trigger.setAttribute("aria-expanded", String(context.classList.toggle("is-open")));
     });
     actions.prepend(trigger);
+    return trigger;
   }
 
+  let detailContents;
   function showDetailContents(headings) {
     if (headings.length < 2) return;
-    const contents = element("nav", "cv-toc");
-    contents.setAttribute("aria-label", "授業詳細の目次");
+    if (!detailContents) {
+      detailContents = element("nav", "cv-toc");
+      detailContents.id = "course-contents";
+      detailContents.setAttribute("aria-label", "授業詳細の目次");
+      contextToggle("ページ内目次", detailContents.id);
+      context.append(detailContents);
+    }
+    const entries = document.createDocumentFragment();
     headings.forEach((heading, index) => {
       if (!heading.id) heading.id = `course-section-${index + 1}`;
       const link = element("a", "", heading.textContent);
       link.href = `#${heading.id}`;
-      contents.append(link);
+      entries.append(link);
     });
-    const trigger = element("button", "cv-secondary cv-mobile-context", "ページ内目次");
-    trigger.type = "button";
-    contents.id = "course-contents";
-    trigger.setAttribute("aria-controls", contents.id);
-    trigger.setAttribute("aria-expanded", "false");
-    trigger.addEventListener("click", () => {
-      trigger.setAttribute("aria-expanded", String(context.classList.toggle("is-open")));
-    });
-    actions.prepend(trigger);
-    context.append(contents);
+    detailContents.replaceChildren(entries);
   }
 
   function courseTone(category) {
@@ -185,5 +266,8 @@
 
   if (calendar) mountSchedule();
   else if (filters) mountCatalog();
-  globalThis.ClassViewLayout = Object.freeze({ showDetailContents, courseTone });
+  globalThis.ClassViewLayout = Object.freeze({
+    demoMode, scheduleUrl, rememberSchedule, returnPage, rememberView, savedView, restoreView,
+    showDetailContents, courseTone,
+  });
 })();

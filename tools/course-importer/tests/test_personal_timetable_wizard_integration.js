@@ -37,7 +37,7 @@ assert.match(wizardSource, /arrow-left-right/);
 assert.match(wizardSource, /calendar-x/);
 assert.match(wizardSource, /lock-keyhole/);
 assert.match(wizardSource, /personal-wizard-card__title/);
-assert.match(wizardSource, /persistDraftForDetail/);
+assert.match(wizardSource, /persistDraft/);
 assert.match(wizardSource, /resumePending/);
 assert.match(wizardSource, /draftStorage/);
 assert.match(wizardSource, /manualSelectedCourseIds/);

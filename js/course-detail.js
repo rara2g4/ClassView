@@ -2,7 +2,8 @@
   "use strict";
 
   const searchParams = new URLSearchParams(window.location.search);
-  const demoMode = searchParams.get("demo") === "1";
+  const site = globalThis.ClassViewLayout;
+  const demoMode = site.demoMode;
   // 現在のHTMLファイルを基準に解決するため、GitHub Pagesの
   // リポジトリ名付きURL（/ClassView/）でも正しい場所を参照します。
   const COURSES_DATA_URL = new URL(
@@ -11,20 +12,7 @@
   );
   const root = document.querySelector("#course");
   const returnSource = searchParams.get("from");
-  const returnUrl = (() => {
-    if (!["personal", "timetable", "catalog"].includes(returnSource)) return "";
-    const value = searchParams.get("return");
-    if (!value) return "";
-    try {
-      const url = new URL(value, window.location.href);
-      const pages = returnSource === "catalog" ? ["courses.html"] : ["index.html", "timetable.html", "./"];
-      const validPage = pages.some((page) => new URL(page, document.baseURI).pathname === url.pathname);
-      if (url.origin !== window.location.origin || !validPage) return "";
-      return `${url.pathname}${url.search}${url.hash}`;
-    } catch (_error) {
-      return "";
-    }
-  })();
+  const returnUrl = site.returnPage(returnSource)?.href;
   const courseListUrl = returnUrl || `courses.html?demo=${demoMode ? "1" : "0"}`;
   const returnLabel = returnUrl && returnSource === "personal" ? "履修選択へ戻る" :
     returnUrl && returnSource === "timetable" ? "時間割に戻る" : "授業一覧へ戻る";
@@ -74,6 +62,18 @@
     return list;
   };
 
+  const parseDate = (key) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(key || "")) return null;
+    const date = new Date(`${key}T00:00:00Z`);
+    return !Number.isNaN(+date) && date.toISOString().slice(0, 10) === key ? date : null;
+  };
+  const dateKey = (date) => date.toISOString().slice(0, 10);
+  const shiftDate = (date, offset) => new Date(+date + offset * 86400000);
+  const formatDate = new Intl.DateTimeFormat("ja-JP", {
+    year: "numeric", month: "numeric", day: "numeric", weekday: "short", timeZone: "UTC",
+  });
+  const textList = (values) => (Array.isArray(values) ? values.filter(hasText) : []);
+
   const readTimetableFacts = async (courseId) => {
     const directory = new URL(demoMode ? "./data/demo/timetable/" : "./data/timetable/", document.baseURI);
     const read = async (name, version) => {
@@ -84,27 +84,86 @@
       return response.json();
     };
     const manifest = await read("manifest.json");
-    const months = await Promise.all(manifest.months.map((month) => read(`${month}.json`, manifest.version)));
-    const slots = new Map();
-    const rooms = new Set();
-    const instructors = new Set();
-    const weekdays = ["月", "火", "水", "木", "金", "土", "日"];
-    for (const month of months) {
-      for (const [date, entries] of Object.entries(month.days)) {
-        const day = (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7;
-        for (const entry of entries) {
-          if (entry.courseId !== courseId) continue;
-          slots.set(day * 100 + entry.period, `${weekdays[day]}曜 ${entry.period}限`);
-          entry.rooms?.filter(hasText).forEach((room) => rooms.add(room));
-          entry.instructors?.filter(hasText).forEach((instructor) => instructors.add(instructor));
-        }
+    if (!Array.isArray(manifest.months) || !hasText(manifest.version)) throw new Error("Invalid timetable manifest");
+    const months = manifest.months.filter((month) => /^\d{4}-(?:0[1-9]|1[0-2])$/.test(month)).sort();
+    const requested = ["personal", "timetable"].includes(returnSource) && returnUrl
+      ? parseDate(searchParams.get("date")) : null;
+    const requestedEntry = requested && searchParams.get("entry");
+    const viewed = requested || parseDate(new URL(site.scheduleUrl()).searchParams.get("date"));
+    const monday = viewed && shiftDate(viewed, -((viewed.getUTCDay() + 6) % 7));
+    const start = requested ? dateKey(requested) : monday ? dateKey(monday) : months.at(-1) || "";
+    const end = requested ? start : monday ? dateKey(shiftDate(monday, 6)) : `${start}-31`;
+    const includedMonths = months.filter((month) => month >= start.slice(0, 7) && month <= end.slice(0, 7));
+    const outcomes = await Promise.allSettled(includedMonths.map(async (month) => {
+      const data = await read(`${month}.json`, manifest.version);
+      if (data?.yearMonth !== month || !data.days || typeof data.days !== "object") throw new Error("Invalid timetable month");
+      return data.days;
+    }));
+    const homerooms = new Map((manifest.homerooms || []).map(({ id, label }) => [id, label]));
+    const rows = [];
+    for (const outcome of outcomes) {
+      if (outcome.status !== "fulfilled") continue;
+      for (const [key, entries] of Object.entries(outcome.value)) {
+        if (key < start || key > end || !parseDate(key) || !Array.isArray(entries)) continue;
+        entries.filter((entry) => entry.kind === "class" && entry.courseId === courseId &&
+          (!requestedEntry || entry.entryId === requestedEntry)).forEach((entry) => {
+          rows.push({ key, entry });
+        });
       }
     }
-    return {
-      slots: [...slots].sort(([left], [right]) => left - right).map(([, label]) => label).join("・"),
-      rooms: [...rooms].join("・"),
-      instructors: [...instructors].join("・"),
-    };
+    return { rows: rows.sort((a, b) => a.key.localeCompare(b.key) || a.entry.period - b.entry.period),
+      homerooms, failed: outcomes.some(({ status }) => status === "rejected"),
+      label: requested ? formatDate.format(requested)
+        : monday ? `${formatDate.format(monday)}からの1週間`
+          : start ? `${start.replace("-", "年")}月の登録分` : "" };
+  };
+
+  const renderTimetableFacts = async (section, courseId) => {
+    section.setAttribute("aria-busy", "true");
+    section.replaceChildren(element("p", "loading", "開講情報を読み込んでいます。"));
+    let data;
+    try { data = await readTimetableFacts(courseId); }
+    catch { data = { rows: [], failed: true }; }
+    section.replaceChildren();
+    if (data.label) section.append(element("p", "cv-offering-range", data.label));
+    let more;
+    for (const [index, { key, entry }] of data.rows.entries()) {
+      if (index === 4) {
+        more = element("details", "cv-offering-more");
+        more.append(element("summary", "", `残り${data.rows.length - index}件の開講情報`));
+        section.append(more);
+      }
+      const item = element("div", "cv-offering");
+      item.append(element("h3", "", `${formatDate.format(parseDate(key))} ${entry.period}限${entry.status === "tentative" ? "（予定）" : ""}`));
+      const grades = Array.isArray(entry.grades) ? entry.grades.filter(Number.isInteger) : [];
+      const groups = textList(entry.groupTags);
+      const homerooms = textList(entry.homeroomIds).map((id) => data.homerooms.get(id)).filter(hasText);
+      const audience = [grades.length ? `${grades.join("・")}年` : entry.gradeRaw,
+        homerooms.join("・"), groups.join("・")].filter(hasText);
+      const list = element("dl", "course-facts");
+      for (const [label, value] of [
+        ["教室", textList(entry.rooms).join("・")],
+        ["対象", [...new Set(audience)].join(" / ")],
+        ["担当", textList(entry.instructors).join("・")],
+      ]) {
+        if (value) list.append(createFact(label, value));
+      }
+      item.append(list);
+      (more || section).append(item);
+    }
+    if (data.failed) {
+      section.append(element("p", "error-message", data.rows.length
+        ? "一部の開講情報を取得できませんでした。" : "開講情報を取得できませんでした。"));
+      const retry = element("button", "cv-secondary", "開講情報を再試行");
+      retry.type = "button";
+      retry.addEventListener("click", () => { void renderTimetableFacts(section, courseId); });
+      section.append(retry);
+    } else if (!data.rows.length) {
+      const link = element("a", "text-link", "時間割で確認");
+      link.href = site.scheduleUrl();
+      section.append(element("p", "cv-offering-range", "この期間に開講情報は登録されていません。"), link);
+    }
+    section.setAttribute("aria-busy", "false");
   };
 
   const createPrimaryInfo = (course) => {
@@ -232,14 +291,13 @@
     return section;
   };
 
-  const createSupplementaryInfo = (course, works = []) => {
+  const createSupplementaryInfo = (course) => {
     const shortSections = [
       createListSection("主な学習内容", course.topics),
       createListSection("使用するソフトウェアや教材", course.tools),
     ].filter(Boolean);
     const fullWidthSections = [
       createListSection("課題や制作物の例", course.assignments),
-      globalThis.ClassViewWorks?.createSection(works),
       createScheduleSection(course.schedule),
       createImageSection(course.images),
     ].filter(Boolean);
@@ -324,15 +382,18 @@
     return section;
   };
 
-  const renderCourse = (course, works = []) => {
+  const renderCourse = (course) => {
     const fragment = document.createDocumentFragment();
     fragment.append(createReturnNavigation(), createCourseHeader(course));
     const layout = element("div", "cv-detail-grid");
     const prose = element("article", "cv-detail-article");
     const details = element("aside", "cv-detail-info");
     const facts = createCourseFacts(course);
-    details.hidden = facts.childElementCount === 0;
     details.append(element("h2", "", "基本情報"), facts);
+    const offering = element("section", "cv-offering-section");
+    const offeringContent = element("div", "cv-offering-content");
+    offering.append(element("h2", "", "時間割での開講情報"), offeringContent);
+    details.append(offering);
     if (hasText(course.summary)) {
       const summary = element("section", "cv-detail-summary");
       summary.append(element("h2", "", "授業概要"), element("p", "course-summary", course.summary));
@@ -345,27 +406,39 @@
     const suitableFor = createSuitableForSection(course.suitableFor);
     if (suitableFor) prose.append(suitableFor);
 
-    const supplementary = createSupplementaryInfo(course, works);
+    const supplementary = createSupplementaryInfo(course);
     if (supplementary) prose.append(supplementary);
 
+    const worksPlaceholder = element("div");
+    prose.append(worksPlaceholder);
     const feedback = createFeedbackSection(course);
     if (feedback) prose.append(feedback);
-    layout.append(prose, details);
+    layout.append(details, prose);
     fragment.append(layout);
+    if (prose.querySelectorAll("section").length >= 4) {
+      const back = createReturnLink(true);
+      back.removeAttribute("data-course-return");
+      prose.append(element("div", "cv-detail-back cv-detail-back--end"));
+      prose.lastElementChild.append(back);
+    }
 
     root.setAttribute("aria-busy", "false");
     root.replaceChildren(fragment);
     document.body.classList.add("course-page-ready");
     document.title = `${course.title || "授業詳細"} | ClassView`;
-    globalThis.ClassViewLayout?.showDetailContents(
+    const updateContents = () => site.showDetailContents(
       [...prose.querySelectorAll("h2:not(.visually-hidden), h3:not(.visually-hidden)")],
     );
-    void readTimetableFacts(course.id).then(({ slots, rooms, instructors }) => {
-      if (!hasText(course.instructor) && instructors) facts.prepend(createFact("講師", instructors));
-      if (slots) facts.append(createFact("開講時限", slots));
-      if (rooms) facts.append(createFact("教室", rooms));
-      details.hidden = facts.childElementCount === 0;
-    }).catch(() => { /* Course details are still available if timetable data cannot be opened. */ });
+    updateContents();
+    void renderTimetableFacts(offeringContent, course.id);
+    const works = globalThis.ClassViewWorks;
+    void works?.loadForCourse(course).then((items) => {
+      const section = works.createSection(items);
+      if (section) {
+        worksPlaceholder.replaceWith(section);
+        updateContents();
+      } else worksPlaceholder.remove();
+    }).catch(() => worksPlaceholder.remove());
   };
 
   const renderNotFound = () => {
@@ -386,6 +459,14 @@
     section.append(
       element("p", "error-message", "時間をおいて再度お試しください。")
     );
+    const retry = element("button", "cv-secondary", "再試行");
+    retry.type = "button";
+    retry.addEventListener("click", () => {
+      retry.disabled = true;
+      root.setAttribute("aria-busy", "true");
+      void loadCourse();
+    });
+    section.append(retry);
     section.append(createReturnLink());
     root.setAttribute("aria-busy", "false");
     root.replaceChildren(section);
@@ -406,10 +487,7 @@
         return;
       }
 
-      const works = globalThis.ClassViewWorks
-        ? await globalThis.ClassViewWorks.loadForCourse(course)
-        : [];
-      renderCourse(course, works);
+      renderCourse(course);
     } catch (error) {
       console.error("授業情報の読み込みに失敗しました。", error);
       renderLoadError();

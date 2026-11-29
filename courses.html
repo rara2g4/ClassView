@@ -10,12 +10,12 @@
     <script src="js/display-preferences.js?v=2"></script>
     <link
       rel="stylesheet"
-      href="css/style.css?v=20261129T203219834022Z"
+      href="css/style.css?v=20261129T2223374926592Z"
       data-site-stylesheet
       data-site-href="css/style.css"
     >
-    <link rel="stylesheet" href="css/redesign.css?v=20261129T203219834022Z" data-site-stylesheet data-site-href="css/redesign.css">
-    <script src="js/site-loader.js?v=2" defer></script>
+    <link rel="stylesheet" href="css/redesign.css?v=20261129T2223374926592Z" data-site-stylesheet data-site-href="css/redesign.css">
+    <script src="js/site-loader.js?v=3" defer></script>
     <script data-site-src="js/site-layout.js"></script>
     <script data-site-src="js/course-list.js"></script>
   </head>
@@ -49,9 +49,15 @@
         </div>
       </section>
       <div id="course-search-filters">
-        <fieldset class="filter-list" id="category-filter"><legend>分野</legend></fieldset>
-        <fieldset class="filter-list" id="style-filter"><legend>授業形式</legend></fieldset>
-        <button id="course-filter-clear" class="cv-secondary" type="button">絞り込み解除</button>
+        <details class="cv-filter-group" open>
+          <summary>分野</summary>
+          <fieldset class="filter-list" id="category-filter"><legend class="visually-hidden">分野</legend></fieldset>
+        </details>
+        <details class="cv-filter-group" open>
+          <summary>授業形式</summary>
+          <fieldset class="filter-list" id="style-filter"><legend class="visually-hidden">授業形式</legend></fieldset>
+        </details>
+        <button id="course-filter-clear" class="cv-secondary" type="button" disabled>絞り込み解除</button>
       </div>
 
       <section class="results" aria-labelledby="results-heading">
@@ -59,7 +65,7 @@
           <h2 id="results-heading" class="visually-hidden">授業一覧</h2>
           <p id="result-count" class="result-count" aria-live="polite">読み込み中です</p>
         </div>
-        <div id="course-list" class="course-grid" aria-live="polite" aria-busy="true">
+        <div id="course-list" class="course-grid" aria-busy="true">
           <p class="loading">授業情報を読み込んでいます。</p>
         </div>
       </section>
