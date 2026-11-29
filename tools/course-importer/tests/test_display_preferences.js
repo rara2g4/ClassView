@@ -35,15 +35,20 @@ for (const stored of [null, "{", "null", "[]", new Error("access denied"),
   assert.deepEqual(dataset, { theme: "dark", density: "standard", textSize: "standard" });
   media.matches = false;
   media.notify();
-  assert.equal(dataset.theme, "light");
+  assert.equal(dataset.theme, "dark");
 }
+const system = boot('{"theme":"system","density":"compact","textSize":"small"}', false);
+assert.deepEqual(system.dataset, { theme: "light", density: "compact", textSize: "small" });
+system.media.matches = true;
+system.media.notify();
+assert.equal(system.dataset.theme, "dark");
 const { dataset, media } = boot('{"theme":"dark","density":"bad","textSize":"large"}', false);
 media.notify();
 assert.deepEqual(dataset, { theme: "dark", density: "standard", textSize: "large" });
 
 for (const page of ["index.html", "timetable.html", "courses.html", "course.html"]) {
   const html = fs.readFileSync(path.join(root, page), "utf8");
-  const bootstrap = html.indexOf('<script src="js/display-preferences.js?v=1"></script>');
+  const bootstrap = html.indexOf('<script src="js/display-preferences.js?v=2"></script>');
   assert.ok(bootstrap >= 0 && bootstrap < html.indexOf('rel="stylesheet"'));
   assert.match(html, /id="display-preferences-button"/);
 }

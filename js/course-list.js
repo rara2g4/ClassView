@@ -3,12 +3,15 @@
 
   // 現在のHTMLファイルを基準に解決するため、GitHub Pagesの
   // リポジトリ名付きURL（/ClassView/）でも正しい場所を参照します。
-  const COURSES_DATA_URL = new URL("./data/courses.json", document.baseURI);
+  const initialParams = new URLSearchParams(location.search);
+  const demoMode = initialParams.get("demo") === "1";
+  const COURSES_DATA_URL = new URL(demoMode ? "./data/demo/courses.json" : "./data/courses.json", document.baseURI);
   const listRoot = document.querySelector("#course-list");
   const resultCount = document.querySelector("#result-count");
   const keywordInput = document.querySelector("#keyword");
   const categoryFilter = document.querySelector("#category-filter");
   const styleFilter = document.querySelector("#style-filter");
+  const clearFilters = document.querySelector("#course-filter-clear");
   let courses = [];
 
   const hasText = (value) =>
@@ -40,35 +43,31 @@
       ].join(" ")
     );
 
-  const createOption = (value) => {
-    const option = element("option", "", value);
-    option.value = value;
-    return option;
-  };
-
-  const populateFilter = (select, values) => {
+  const populateFilter = (group, values, activeValues) => {
     const uniqueValues = [...new Set(values.filter(hasText))].sort((a, b) =>
       a.localeCompare(b, "ja")
     );
-    uniqueValues.forEach((value) => select.append(createOption(value)));
+    for (const value of uniqueValues) {
+      const label = element("label");
+      const input = element("input");
+      input.type = "checkbox";
+      input.value = value;
+      input.checked = activeValues.includes(value);
+      label.append(input, document.createTextNode(value));
+      group.append(label);
+    }
   };
 
-  const createFact = (label, value) => {
-    if (!hasText(value)) return null;
-    const item = element("div", "course-card__fact");
-    item.append(element("dt", "", label));
-    item.append(element("dd", "", value));
-    return item;
+  const courseDetailUrl = (courseId) => {
+    const url = new URL(`course.html?id=${encodeURIComponent(courseId)}`, document.baseURI);
+    if (demoMode) url.searchParams.set("demo", "1");
+    url.searchParams.set("from", "catalog");
+    url.searchParams.set("return", `${location.pathname}${location.search}`);
+    return url.href;
   };
-
-  const courseDetailUrl = (courseId) =>
-    `course.html?id=${encodeURIComponent(courseId)}`;
 
   const createCourseCard = (course) => {
     const card = element("article", "course-card");
-    if (hasText(course.category)) {
-      card.append(element("p", "course-card__category", course.category));
-    }
     const titleText = course.title || "名称未設定の授業";
     const heading = element("h3");
     const titleLink = element("a", "course-card__title-link", titleText);
@@ -77,20 +76,8 @@
     heading.append(titleLink);
     card.append(heading);
 
-    if (hasText(course.summary)) {
-      card.append(element("p", "course-card__summary", course.summary));
-    }
-
-    const facts = [
-      createFact("授業形式", course.classStyle),
-      createFact("対象学年", course.grade),
-    ].filter(Boolean);
-
-    if (facts.length) {
-      const list = element("dl", "course-card__facts");
-      facts.forEach((fact) => list.append(fact));
-      card.append(list);
-    }
+    const metadata = [course.category, course.classStyle, course.grade].filter(hasText);
+    if (metadata.length) card.append(element("p", "course-card__summary", metadata.join("　")));
 
     return card;
   };
@@ -116,14 +103,23 @@
 
   const applyFilters = () => {
     const terms = normalizeText(keywordInput.value).split(" ").filter(Boolean);
-    const category = categoryFilter.value;
-    const classStyle = styleFilter.value;
+    const selectedValues = (group) => [...group.querySelectorAll("input:checked")].map((input) => input.value);
+    const categories = selectedValues(categoryFilter);
+    const classStyles = selectedValues(styleFilter);
+
+    const url = new URL(location.href);
+    for (const [name, values] of [["q", keywordInput.value ? [keywordInput.value] : []],
+      ["category", categories], ["style", classStyles]]) {
+      url.searchParams.delete(name);
+      values.forEach((value) => url.searchParams.append(name, value));
+    }
+    if (url.href !== location.href) history.replaceState(history.state, "", url);
 
     const filteredCourses = courses.filter((course) => {
       const text = searchableText(course);
       const matchesKeyword = terms.every((term) => text.includes(term));
-      const matchesCategory = !category || course.category === category;
-      const matchesStyle = !classStyle || course.classStyle === classStyle;
+      const matchesCategory = !categories.length || categories.includes(course.category);
+      const matchesStyle = !classStyles.length || classStyles.includes(course.classStyle);
       return matchesKeyword && matchesCategory && matchesStyle;
     });
 
@@ -149,8 +145,9 @@
       const data = await response.json();
       courses = Array.isArray(data.courses) ? data.courses : [];
 
-      populateFilter(categoryFilter, courses.map((course) => course.category));
-      populateFilter(styleFilter, courses.map((course) => course.classStyle));
+      populateFilter(categoryFilter, courses.map((course) => course.category), initialParams.getAll("category"));
+      populateFilter(styleFilter, courses.map((course) => course.classStyle), initialParams.getAll("style"));
+      keywordInput.value = initialParams.get("q") || "";
       applyFilters();
     } catch (error) {
       console.error("授業一覧の読み込みに失敗しました。", error);
@@ -162,6 +159,11 @@
   keywordInput.addEventListener("search", applyFilters);
   categoryFilter.addEventListener("change", applyFilters);
   styleFilter.addEventListener("change", applyFilters);
+  clearFilters.addEventListener("click", () => {
+    document.querySelectorAll("#course-search-filters input:checked").forEach((input) => { input.checked = false; });
+    applyFilters();
+    categoryFilter.querySelector("input")?.focus();
+  });
 
   loadCourses();
 })();

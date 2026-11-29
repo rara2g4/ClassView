@@ -29,7 +29,7 @@ assert.match(source, /cache: "no-cache"/);
 
 for (const htmlName of ["index.html", "courses.html", "course.html", "timetable.html"]) {
   const html = fs.readFileSync(path.join(repoRoot, htmlName), "utf8");
-  assert.match(html, /js\/site-loader\.js\?v=1/);
+  assert.match(html, /js\/site-loader\.js\?v=2/);
   assert.match(html, /data-site-stylesheet/);
   assert.match(html, /data-site-src=/);
 }

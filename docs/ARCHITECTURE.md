@@ -46,6 +46,8 @@
 
 `js/site-loader.js` は `data/site-version.json` を `no-cache` で取得し、CSS と page script に同じ version query を付ける。course/works JSON は `no-cache`、時間割は manifest を `no-cache` で読み、manifest version を periods/month JSON の query に使う。
 
+学生向けの共通ナビゲーションと履修画面の配置は `js/site-layout.js` が組み立てる。`css/redesign.css` は配色とレイアウトを定義し、各画面のデータ処理と保存には既存のモジュールを使う。授業詳細の開講曜日・時限と教室は、同じモードの公開時間割にある明示的な `courseId` から表示する。
+
 4つの公開ページは CSS の前に `js/display-preferences.js` を同期読み込みし、保存済みの外観・密度・文字サイズを初回描画に反映する。この初期化スクリプトの更新時は4ページの URL の `v` を更新する。表示設定は通常版とデモ版で共通の `classview.displayPreferences` に保存する。
 
 時間割の月間カレンダーは読み込み済みの entry の日付集合を参照し、月移動のための追加取得は行わない。日付の確定は既存の日別・週間表示と URL 履歴の更新処理を使う。

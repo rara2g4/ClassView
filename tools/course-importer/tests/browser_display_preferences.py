@@ -1,5 +1,6 @@
 """Public-site browser checks. Run against a local static server or the preview Pages URL."""
 import argparse
+import json
 from itertools import product
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -13,7 +14,7 @@ def preference(page, name, value):
 
 def snapshot(page, folder, name):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), name
-    for dialog in page.locator("dialog[open]").all():
+    for dialog in page.locator("dialog:modal").all():
         assert dialog.evaluate("""d => {
           const r = d.getBoundingClientRect();
           return r.left >= 0 && r.right <= innerWidth + 1 && r.top >= 0 &&
@@ -27,7 +28,7 @@ def check_preferences(page, base):
     page.goto(base + "courses.html")
     expect(page.locator(".course-card").first).to_be_visible()
     root = page.locator("html")
-    expect(root).to_have_attribute("data-theme", "light")
+    expect(root).to_have_attribute("data-theme", "dark")
     page.emulate_media(color_scheme="dark")
     expect(root).to_have_attribute("data-theme", "dark")
     page.locator("#display-preferences-button").press("Enter")
@@ -61,16 +62,20 @@ def check_calendar(page, base, width, theme, folder):
     expect(trigger).to_be_enabled()
     requests = []
     page.on("request", lambda request: requests.append(request.url))
-    if width == 390:
+    mobile = width <= 760
+    selected = page.locator('[data-date="2026-11-02"]')
+    if mobile:
         trigger.tap()
     else:
-        trigger.press("Enter")
-    expect(page.locator('[data-date="2026-11-02"]')).to_be_focused()
+        expect(page.locator("#timetable-calendar")).to_be_visible()
+        selected.focus()
+    expect(selected).to_be_focused()
     assert page.locator(".calendar-days .has-entries").count() > 0
     snapshot(page, folder, f"{width}-{theme}-calendar")
-    page.keyboard.press("Escape")
-    expect(trigger).to_be_focused()
-    trigger.click()
+    if mobile:
+        page.keyboard.press("Escape")
+        expect(trigger).to_be_focused()
+        trigger.click()
     page.locator("[data-month-prev]").click()
     expect(page.locator("#calendar-month")).to_have_text("2026年10月")
     page.locator("[data-month-next]").click()
@@ -82,16 +87,19 @@ def check_calendar(page, base, width, theme, folder):
     assert "date=2026-11-03" in page.url
     page.locator("#week-view-button").click()
     expect(heading).to_contain_text("11月2日")
-    trigger.click()
+    if mobile:
+        trigger.click()
     page.locator("[data-month-next]").click()
     page.locator('[data-date="2026-12-13"]').click()
     expect(heading).to_contain_text("12月7日")
     expect(page.locator("#timetable-content")).to_contain_text("この週の時間割は登録されていません")
-    assert parse_qs(urlsplit(page.url).query) == {"demo": ["1"], "view": ["week"], "date": ["2026-12-13"]}
+    assert parse_qs(urlsplit(page.url).query) == {
+        "demo": ["1"], "view": ["week"], "date": ["2026-12-13"], "scope": ["school"],
+    }
     page.go_back()
     expect(heading).to_contain_text("11月2日")
     expect(page.locator("#week-view-button")).to_have_attribute("aria-pressed", "true")
-    if width == 390:
+    if mobile:
         toggle = page.locator(".timetable-mobile-day__toggle").first
         toggle.click()
         expect(toggle).to_have_attribute("aria-expanded", "true")
@@ -102,8 +110,7 @@ def check_calendar(page, base, width, theme, folder):
     expect(page.locator("#day-view-button")).to_have_attribute("aria-pressed", "true")
     page.go_forward()
     expect(page.locator("#week-view-button")).to_have_attribute("aria-pressed", "true")
-    trigger.click()
-    page.locator("[data-calendar-today]").click()
+    page.locator("#today-button").click()
     today = page.evaluate("new Date().toLocaleDateString('sv-SE')")
     assert parse_qs(urlsplit(page.url).query)["date"] == [today]
 
@@ -147,6 +154,8 @@ def check_week_layout(browser, base):
             for day in days.all():
                 day.click()
 
+    if not page.locator(".timetable-notice summary").is_visible():
+        page.locator("#calendar-button").click()
     page.locator(".timetable-notice summary").click()
     expect(page.locator("#timetable-updated-at")).to_be_visible()
 
@@ -176,7 +185,11 @@ def check_week_layout(browser, base):
 def open_wizard(page, grade=None, homeroom=0):
     expect(page.locator("#calendar-button")).to_be_enabled()
     expect(page.locator("#timetable-content")).to_have_attribute("aria-busy", "false")
-    page.locator("#personal-settings-button").click()
+    edit = page.locator("#personal-settings-button")
+    if not edit.is_visible():
+        page.locator("#personal-mode-button").click()
+    if not page.locator("#personal-wizard-dialog").is_visible():
+        edit.click()
     if grade is not None:
         page.locator("#personal-grade-choices label").nth(grade - 1).click()
     page.locator("#personal-wizard-next").click()
@@ -472,6 +485,17 @@ def check_view(browser, base, width, theme, folder):
     preference(page, "theme", theme)
     snapshot(page, folder, f"{width}-{theme}-settings")
     page.keyboard.press("Escape")
+    category = page.locator("#category-filter")
+    if width <= 760:
+        page.get_by_role("button", name="絞り込み", exact=True).click()
+    category.get_by_label("情報・デザイン", exact=True).check()
+    one_group = page.locator(".course-card").count()
+    category.get_by_label("ネットワーク", exact=True).check()
+    assert page.locator(".course-card").count() > one_group
+    page.locator("#course-filter-clear").click()
+    expect(page.locator(".course-card")).to_have_count(57)
+    if width <= 760:
+        page.get_by_role("button", name="絞り込み", exact=True).click()
     page.locator("#keyword").fill("Web")
     expect(page.locator(".course-card").first).to_be_visible()
     snapshot(page, folder, f"{width}-{theme}-catalog")
@@ -491,7 +515,8 @@ def check_view(browser, base, width, theme, folder):
     expect(page.locator("#demo-mode-banner")).to_be_hidden()
     expect(page.locator("html")).to_have_attribute("data-theme", theme)
     assert page.evaluate("localStorage.getItem('classview.personalTimetable.profile')") is None
-    page.locator("#calendar-button").click()
+    if width <= 760:
+        page.locator("#calendar-button").click()
     page.locator('[data-date="2025-04-30"]').click()
     expect(page.locator("#timetable-content")).to_contain_text("この日の時間割は登録されていません")
     assert not errors, errors
@@ -511,12 +536,42 @@ def check_fallback(browser, base):
         page.goto(base)
         expect(page.locator(".timetable-entry").first).to_be_visible()
         root = page.locator("html")
-        for name, value in [("theme", "light"), ("density", "standard"), ("text-size", "standard")]:
+        for name, value in [("theme", "dark"), ("density", "standard"), ("text-size", "standard")]:
             expect(root).to_have_attribute("data-" + name, value)
         page.locator("#display-preferences-button").click()
-        preference(page, "theme", "dark")
-        expect(root).to_have_attribute("data-theme", "dark")
+        preference(page, "theme", "light")
+        expect(root).to_have_attribute("data-theme", "light")
         ctx.close()
+
+
+def check_existing_profile(browser, base):
+    context = browser.new_context(viewport={"width": 1440, "height": 900}, color_scheme="dark")
+    page = context.new_page()
+    profile = {
+        "schemaVersion": 2,
+        "academicYear": "2026",
+        "term": "second",
+        "grade": 1,
+        "homeroomId": "demo-grade1-1",
+        "manualSelectedCourseIds": ["demo-expanded-g1-03"],
+        "dataVersion": {"site": "20261128T1953117715469Z", "timetable": "d3a0b0000002"},
+        "updatedAt": "2026-11-29T09:00:00.000Z",
+    }
+    key = "classview.demo.personalTimetable.profile"
+    page.add_init_script(f"""if (!localStorage.getItem({json.dumps(key)})) {{
+        localStorage.setItem({json.dumps(key)}, {json.dumps(json.dumps(profile))});
+        localStorage.setItem("classview.displayPreferences",
+          JSON.stringify({{theme: "light", density: "compact", textSize: "large"}}));
+    }}""")
+    page.goto(base + "?demo=1&date=2026-11-02")
+    expect(page.locator("#personal-mode-button")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator(".timetable-entry__link", has_text="HTML・CSS実践")).to_be_visible()
+    expect(page.locator("html")).to_have_attribute("data-theme", "light")
+    expect(page.locator("html")).to_have_attribute("data-density", "compact")
+    expect(page.locator("html")).to_have_attribute("data-text-size", "large")
+    assert page.evaluate("key => JSON.parse(localStorage.getItem(key))", key) == profile
+    context.close()
+    print("Passed restoration of a profile and display preferences saved before the redesign", flush=True)
 
 
 if __name__ == "__main__":
@@ -531,6 +586,7 @@ if __name__ == "__main__":
         browser = pw.chromium.launch(executable_path=args.browser_path)
         base = args.url.rstrip("/") + "/"
         check_fallback(browser, base)
+        check_existing_profile(browser, base)
         check_week_layout(browser, base)
         check_enrollment_cases(browser, base)
         check_normal_enrollment(browser, base)

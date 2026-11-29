@@ -549,6 +549,7 @@
       const title = course.title || entry.subjectName || courseId;
       const card = element("article", `personal-wizard-card is-${stateName}`);
       card.dataset.courseId = courseId;
+      card.dataset.tone = global.ClassViewLayout?.courseTone(course.category || "") || "blue";
       const selectButton = element("button", "personal-wizard-card__select");
       selectButton.type = "button";
       selectButton.setAttribute("aria-pressed", String(selected));

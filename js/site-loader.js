@@ -38,10 +38,10 @@
 
   const applyStylesheetVersion = (version) => {
     if (!version) return;
-    const stylesheet = document.querySelector("link[data-site-stylesheet]");
-    const path = stylesheet?.dataset.siteHref;
-    if (!stylesheet || !path) return;
-    stylesheet.href = versionedUrl(path, version, document.baseURI);
+    for (const stylesheet of document.querySelectorAll("link[data-site-stylesheet]")) {
+      const path = stylesheet.dataset.siteHref;
+      if (path) stylesheet.href = versionedUrl(path, version, document.baseURI);
+    }
   };
 
   const loadPageAssets = async () => {
