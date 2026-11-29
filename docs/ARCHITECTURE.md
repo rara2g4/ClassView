@@ -46,7 +46,7 @@
 
 `js/site-loader.js` は `data/site-version.json` を `no-cache` で取得し、CSS と page script に同じ version query を付ける。course/works JSON は `no-cache`、時間割は manifest を `no-cache` で読み、manifest version を periods/month JSON の query に使う。
 
-学生向けの共通ナビゲーションと履修画面の配置は `js/site-layout.js` が組み立てる。`css/redesign.css` は配色とレイアウトを定義し、各画面のデータ処理と保存には既存のモジュールを使う。授業詳細の開講曜日・時限と教室は、同じモードの公開時間割にある明示的な `courseId` から表示する。
+学生向けの共通ナビゲーション、通常版・デモ版の遷移、タブ内の閲覧位置は `js/site-layout.js` が管理する。`css/redesign.css` は配色とレイアウトを定義し、個人・学校全体の週間表示は同じ幅の条件で表と曜日別表示を切り替える。授業詳細では、時間割から渡された日付と `entryId` を同じモードの公開時間割の `courseId` と照合する。枠が指定されていない場合は、同じタブで最後に見た週か、公開済みの最新月を表示範囲として明示する。
 
 4つの公開ページは CSS の前に `js/display-preferences.js` を同期読み込みし、保存済みの外観・密度・文字サイズを初回描画に反映する。この初期化スクリプトの更新時は4ページの URL の `v` を更新する。表示設定は通常版とデモ版で共通の `classview.displayPreferences` に保存する。
 
@@ -77,7 +77,7 @@ public course / timetable JSON
 - manifestの `termPeriods` を日付へ照合し、`first` / `second` / `unresolved` を解決するpure logicを持つ。年度Excel全体や表示文言へ単一termを付けず、学期境界はExcelから推測しない。
 - manifestの `homerooms` catalogとentryの `homeroomIds` を所属組判定に使う。`groupTags` は表示・授業内group・compatibility用として残るが、個人時間割の判定には使わない。
 - Desktopは週間グリッドと個人時間割、Mobileは曜日・時限タブの候補一覧と拡大プレビューを使う。wizard内draftはSTEP 4まで保存せず、storage/期間/profileが利用できない場合は学校全体表示へfallbackできる。
-- 授業名linkで`course.html`へ移動する直前だけ、STEP、identity、manual selection、曜日・時限、絞り込み、Undo履歴、scroll位置を`sessionStorage`へ保存する。通常版は`classview.personalTimetable.wizardDraft.v1`、デモ版は`classview.demo.personalTimetable.wizardDraft.v1`を使い、復元・キャンセル・確定時に破棄する。正式profileの`localStorage`契約とは分離する。
+- 編集中のSTEP、identity、manual selection、曜日・時限、絞り込み、Undo履歴、scroll位置を`sessionStorage`へ保存する。通常版は`classview.personalTimetable.wizardDraft.v1`、デモ版は`classview.demo.personalTimetable.wizardDraft.v1`を使う。確定・明示的破棄で消去する。学期と時間割データの版を確認して復元し、正式profileの`localStorage`契約とは分離する。
 - 現在の開発・検証用Pagesではクエリなしと `?demo=1` が `data/demo/` の架空course・時間割fixtureを読み、同じdomain/UI code pathを実行する。`?demo=0` は通常dataを明示表示する。デモprofileは `classview.demo.personalTimetable.profile` へ分離し、通常profile keyを読み書きしない。画面上部のデモ表示と通常版への切替導線を常時示す。学生向け正式公開へ移行するときは `js/timetable.js` の `DEMO_DEFAULT_ENABLED` を `false` にして初期modeだけを明示変更できる。
 
 ## Data
