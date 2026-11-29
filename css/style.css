@@ -187,7 +187,6 @@
 .personal-week-time { display: block; color: var(--color-subtle); font-size: .65rem; font-weight: 500; }
 .personal-candidate-table thead th { position: sticky; z-index: 3; top: 0; box-shadow: 0 1px var(--color-line); }
 .personal-candidate-table td { padding: calc(4 * var(--space-unit)); scroll-margin-block: 4px; }
-.personal-candidate-table td.is-linked { background: var(--color-accent-soft); }
 .personal-candidate-table td:focus { outline: 2px solid var(--color-accent); outline-offset: -2px; }
 .personal-slot-cards { display: grid; gap: calc(4 * var(--space-unit)); }
 .personal-week-empty { margin: 0; padding: 3px; color: var(--color-subtle); font-size: .76rem; overflow-wrap: anywhere; }

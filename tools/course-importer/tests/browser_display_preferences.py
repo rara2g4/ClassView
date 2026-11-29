@@ -239,8 +239,12 @@ def check_wizard(page, width, theme, folder):
     first_select = selection_button(first)
     first_title = first.locator(".personal-wizard-card__title")
     if not mobile:
+        cell = grid.locator('td[data-slot-key="1:3"]')
+        cell_background = cell.evaluate("cell => getComputedStyle(cell).backgroundColor")
         first_title.hover()
         expect(first).to_have_class("personal-wizard-card is-available is-linked")
+        expect(first).to_have_css("outline-style", "solid")
+        expect(cell).to_have_css("background-color", cell_background)
         first_select.focus()
         expect(first).to_have_class("personal-wizard-card is-available is-linked")
 
