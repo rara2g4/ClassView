@@ -30,7 +30,7 @@
 
 - DOM 非依存の profile validation、固定keyによるversioned `localStorage` save/load、effective enrollmentで必須のperiod reconcile
 - current course/timetable dataからの必修導出と、manual/stale/effective enrollment の区別
-- 本人の学年・所属組に明示一致するentryだけを使う曜日・時限単位の複数時限 conflict、required/manual conflict source、required-required data error の検出
+- 履修対象の学年・所属組に基づく曜日・時限単位の複数時限 conflict、required/manual conflict source、required-required data error の検出。3年生は1〜3年向けの授業を手動選択でき、初期状態では全学年の候補を表示する
 - non-class entry visibility、`grades` と正式10 categoryのcandidate filter
 - profile未設定、破損・schemaVersion欠落/型不正、validな未対応future schema version、storage利用不能/read/write failureの状態分離
 - production pageのdata loading、profile setup、個人/学校全体切替、4段階wizardへ接続済み。STEP 3はPCの週間グリッドとスマートフォンの曜日・時限切替を持ち、絞り込み、同一授業の強調表示、個人時間割プレビュー、影響時限付きの一括入れ替え、Undo・リセットに対応

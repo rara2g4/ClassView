@@ -257,6 +257,24 @@ assert.equal(
 );
 assert.deepEqual(requiredIds([], [entry("missing-course")]), []);
 
+const thirdYear = { ...profile, grade: 3, homeroomId: "grade3-1" };
+const firstYearClass = entry("required-course", { grades: [1], homeroomIds: [] });
+assert.equal(personal.matchEnrollmentAudience(firstYearClass, thirdYear).matches, true);
+assert.equal(personal.matchEnrollmentAudience(firstYearClass, profile).matches, false);
+assert.equal(personal.matchEnrollmentAudience({ ...firstYearClass, grades: [] }, thirdYear).grade, "unknown");
+assert.equal(personal.matchEnrollmentAudience({ ...firstYearClass, homeroomIds: ["grade1-1"] }, thirdYear).matches, false);
+assert.equal(personal.matchEnrollmentAudience({ ...firstYearClass, homeroomIds: null }, thirdYear).matches, false);
+const firstYearEvent = { ...firstYearClass, courseId: null, kind: "special" };
+assert.equal(personal.matchEnrollmentAudience(firstYearEvent, thirdYear).matches, false);
+assert.equal(personal.entryVisibility(firstYearEvent, thirdYear, []).visible, false);
+assert.deepEqual(personal.deriveRequiredCourses({
+  courses: [requiredCourse], entries: [firstYearClass], profile: thirdYear,
+}).requiredCourseIds, []);
+assert.equal(personal.entryVisibility(firstYearClass, thirdYear, [requiredCourse.id]).visible, true);
+assert.equal(personal.entryVisibility(firstYearClass, thirdYear, [requiredCourse.id], {
+  requiredCourseIds: [requiredCourse.id],
+}).visible, false);
+
 const enrollment = personal.deriveEffectiveEnrollment({
   courses: [requiredCourse, selectableCourse],
   entries: [entry("required-course")],

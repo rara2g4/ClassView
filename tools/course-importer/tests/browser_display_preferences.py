@@ -309,6 +309,49 @@ def check_layout_and_grades(browser, base):
     print("Passed the five-day layout at 320–1920px and grade 2/3 enrollment", flush=True)
 
 
+def check_third_year_enrollment(browser, base, mobile):
+    width = 390 if mobile else 1440
+    ctx = browser.new_context(viewport={"width": width, "height": 900}, is_mobile=mobile, has_touch=mobile)
+    page = ctx.new_page()
+    page.goto(base + "?date=2026-12-01&view=day")
+    timetable_ready(page)
+    setup_enrollment(page, 3)
+    expect(page.locator("#personal-grade-filter")).to_have_value("all")
+    tuesday = own_slot(page, mobile, 2, 1)
+    python = card(tuesday, "Python1")
+    pick(python, mobile)
+    selected(python)
+    pick(card(tuesday, "ゲームデザイン1"), mobile)
+    expect(page.locator("#personal-conflict-dialog")).to_contain_text("Python1")
+    page.keyboard.press("Escape")
+    selected(python)
+    for title, day, period in (("PHP2", 3, 3), ("ドローン特講[B]", 4, 1)):
+        candidate = card(own_slot(page, mobile, day, period), title)
+        pick(candidate, mobile)
+        selected(candidate)
+    page.locator("#personal-preview-open" if mobile else "#personal-preview-expand").click()
+    for title in ("Python1", "PHP2", "ドローン特講[B]"):
+        expect(page.locator("#personal-preview-dialog")).to_contain_text(title)
+    page.keyboard.press("Escape")
+    page.locator("#personal-wizard-next").click()
+    page.locator("#personal-wizard-save").click()
+    expect(page.locator("#personal-wizard-dialog")).to_be_hidden()
+    expect(page.locator("#personal-mode-button")).to_have_attribute("aria-pressed", "true")
+    saved = page.evaluate("key => JSON.parse(localStorage.getItem(key))", PROFILE)
+    assert saved["grade"] == 3 and len(saved["manualSelectedCourseIds"]) == 3
+    page.reload()
+    timetable_ready(page)
+    expect(page.locator(".timetable-day-schedule .timetable-entry").filter(has_text="Python1")).to_have_count(2)
+    page.locator("#next-date-button").click()
+    timetable_ready(page)
+    expect(page.locator(".timetable-day-schedule .timetable-entry").filter(has_text="PHP2").first).to_be_visible()
+    page.locator("#next-date-button").click()
+    timetable_ready(page)
+    expect(page.locator(".timetable-day-schedule .timetable-entry").filter(has_text="ドローン特講[B]").first).to_be_visible()
+    ctx.close()
+    print(f"Passed third-year enrollment, conflict and restored timetable at {width}px", flush=True)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("url")
@@ -322,6 +365,8 @@ if __name__ == "__main__":
         base = args.url.rstrip("/") + "/"
         check_failures(browser, base)
         check_layout_and_grades(browser, base)
+        for mobile in (False, True):
+            check_third_year_enrollment(browser, base, mobile)
         for width, theme in product((1440, 390), ("light", "dark")):
             check_presentation(browser, base, width, theme, args.screenshots)
         browser.close()

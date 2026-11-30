@@ -482,6 +482,18 @@
     };
   };
 
+  const matchEnrollmentAudience = (entry, profile, required = false) => {
+    const audience = matchAudience(entry, profile);
+    if (entry?.kind !== "class" || profile?.grade !== 3 || required || audience.grade !== "mismatch") {
+      return audience;
+    }
+    return {
+      ...audience,
+      grade: "match",
+      matches: audience.homeroom === "match" || audience.homeroom === "all",
+    };
+  };
+
   const deriveRequiredCourses = ({ courses = [], entries = [], profile } = {}) => {
     const entryList = Array.isArray(entries) ? entries : [];
     const requiredCourses = [];
@@ -627,13 +639,13 @@
       : "manual",
   });
 
-  const scopeEntriesForProfile = (entries, profile) => {
+  const scopeEntriesForProfile = (entries, profile, requiredCourseIds) => {
     const applicableEntries = [];
     const unknownScopedEntries = [];
     const nonMatchingEntries = [];
     for (const entry of Array.isArray(entries) ? entries : []) {
       if (!isRecord(entry)) continue;
-      const audience = matchAudience(entry, profile);
+      const audience = matchEnrollmentAudience(entry, profile, requiredCourseIds.has(entry.courseId));
       const diagnostic = {
         entryId: typeof entry.entryId === "string" ? entry.entryId : null,
         courseId: typeof entry.courseId === "string" ? entry.courseId : null,
@@ -695,7 +707,7 @@
         .filter((course) => isRecord(course) && typeof course.id === "string")
         .map((course) => [course.id, course]),
     );
-    const scopedEntries = scopeEntriesForProfile(entries, profile);
+    const scopedEntries = scopeEntriesForProfile(entries, profile, requiredSet);
     const slotsByCourse = courseSlots(scopedEntries.applicableEntries);
     const datesByCourse = new Map();
     if (compareDates) {
@@ -794,7 +806,7 @@
       if (typeof entry.courseId !== "string" || !enrolled.has(entry.courseId)) {
         return { visible: false, reason: "course-not-enrolled", audience: null };
       }
-      const audience = matchAudience(entry, profile);
+      const audience = matchEnrollmentAudience(entry, profile, options.requiredCourseIds?.includes(entry.courseId));
       if (audience.matches) {
         return { visible: true, reason: "enrolled-course", audience };
       }
@@ -886,6 +898,7 @@
     intersectSlots,
     loadProfile,
     matchAudience,
+    matchEnrollmentAudience,
     matchGrade,
     matchHomeroom,
     migrateLegacyProfile,

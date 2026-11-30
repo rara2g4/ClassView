@@ -361,10 +361,16 @@
     const { profile, enrollment } = state.personalModel;
     const period = enrollmentManifest().termPeriods.find(({ term }) => term === profile.term);
     if (!period) return [];
+    const visibilityOptions = { requiredCourseIds: enrollment.requiredCourseIds };
     return entries.filter((entry) => {
       const day = dateKey || entry.dateKey;
       return day >= period.startDate && day <= period.endDate &&
-        personal.entryVisibility(state.presentation ? { ...entry, homeroomIds: [] } : entry, profile, enrollment.effectiveCourseIds).visible;
+        personal.entryVisibility(
+          state.presentation ? { ...entry, homeroomIds: [] } : entry,
+          profile,
+          enrollment.effectiveCourseIds,
+          visibilityOptions,
+        ).visible;
     });
   };
 

@@ -134,8 +134,10 @@
       touchCourseId: "",
     };
 
+    const defaultGradeFilter = () => state.grade === 3 ? personal.ALL_FILTER : state.grade || personal.ALL_FILTER;
+
     const resetSelectionView = () => {
-      state.gradeFilter = state.grade || personal.ALL_FILTER;
+      state.gradeFilter = defaultGradeFilter();
       state.categoryFilter = personal.ALL_FILTER;
       state.undo = [];
       state.linkedCourseId = "";
@@ -285,7 +287,7 @@
       state.period = Number.isInteger(draft.period) ? draft.period : 1;
       resetSelectionView();
       state.gradeFilter = [1, 2, 3, personal.ALL_FILTER].includes(draft.gradeFilter)
-        ? draft.gradeFilter : state.grade || personal.ALL_FILTER;
+        ? draft.gradeFilter : defaultGradeFilter();
       state.categoryFilter = state.context.categoryOptions.includes(draft.categoryFilter)
         ? draft.categoryFilter : personal.ALL_FILTER;
       if (Array.isArray(draft.undo)) {

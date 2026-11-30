@@ -189,7 +189,7 @@ parser は `試験:`、休暇系 keyword、行事系 keyword を限定的に認�
 - profile 未設定、JSON 破損・`schemaVersion` 欠落・型不正を含む profile 契約不適合、整数の未対応 future schema version、storage 利用不能、read/write failure を異なる state として返し、例外で学校全体時間割を停止させない。
 - effective enrollment の public API は必ず current context の `academicYear + term` で period reconcile を行う。保存済み期間と異なる場合や current period がない場合、旧 `manualSelectedCourseIds` を active selection として返さず、再設定が必要な state にする。同期間の unknown course ID は stale selection として残し、別 course へ置換しない。
 - manifestの `termPeriods` は `first` / `second` の明示日付範囲であり、同じ年度datasetに両方を持てる。`resolveTermForDate(date, manifest)` は指定日が範囲内ならtermを、未設定範囲・学期外・不正設定なら `unresolved` を返す。ファイル名、シート名、title、存在する授業日、月から推測しない。
-- manifestはstable ID・学年・表示labelからなる `homerooms` catalogを持つ。entryの `homeroomIds` は `[]` が全所属組、非空配列が明示対象、`null` が未確認であり自動一致しない。`groupTags` は表示・授業内group・compatibility用で、所属組判定には使用しない。同一 `courseId` に別学年・別所属組のentryがあっても、本人に明示一致したentryだけを表示・slot占有・conflictへ使う。
+- manifestはstable ID・学年・表示labelからなる `homerooms` catalogを持つ。entryの `homeroomIds` は `[]` が全所属組、非空配列が明示対象、`null` が未確認であり自動一致しない。`groupTags` は表示・授業内group・compatibility用で、所属組判定には使用しない。同一 `courseId` に別学年・別所属組のentryがある場合は、下記の履修対象・所属組の条件を満たすentryを表示・slot占有・conflictへ使う。
 - `index.html` / `timetable.html` はmoduleを読み込み、未設定時は従来の学校全体表示、設定済み時は個人表示を標準にする。`date`、`view=week`、日/週移動は維持し、profileはURLへ入れない。
 
 ### Phase 2 public UI — Current implementation
@@ -231,6 +231,7 @@ parser は `試験:`、休暇系 keyword、行事系 keyword を限定的に認�
 
 ### Course selection and conflicts — Project rule
 
+- 3年生は、対象学年が1〜3年のいずれかと明示された授業を手動で履修選択できる。所属組の条件は適用し、必修として自動反映する授業とその枠には本人の学年を適用する。
 - 選択済み course が占有する全曜日・時限と candidate が占有する全曜日・時限を比較し、1時限でも intersection があれば conflict とする。
 - conflict する candidate は、選択操作前から選択不可であること、競合元の授業名、競合する曜日・時限を確認できるようにし、原則選択不可とする。
 - 競合元がmanual selectionだけの場合、学生が解除対象を確認して承認したときに限り、全占有時限を再判定した上で競合元の解除とcandidate選択を一括更新できる。required courseをこの操作で解除しない。
@@ -249,7 +250,7 @@ parser は `試験:`、休暇系 keyword、行事系 keyword を限定的に認�
 ### Candidate filters — Project rule
 
 - 対象学年 filter の machine-readable source は timetable entry の `grades` とする。
-- 3年生は3年生向けを中心に確認し、必要に応じて2年生・1年生向け course を追加表示できるようにする。filter は履修可能性そのものを変更しない。
+- 3年生には初期状態で全学年の履修候補を表示し、必要に応じて学年で絞り込めるようにする。filter は履修可能性そのものを変更しない。
 - 授業分野は1 course につき主な分野を1つとし、既存の `course.category` を正式な filter source とする方向とする。
 - 学年・分野 filter は未選択 candidate を探すための補助機能であり、必修と選択済み course を意図せず見失わせない。
 - filter 条件外の選択済み course も選択状態を維持し、conflict 判定では引き続き全占有時限を使用する。

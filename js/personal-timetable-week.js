@@ -38,7 +38,7 @@
     for (const { entry, slot } of entries) {
       if (entry.kind !== "class" || !visible.has(entry.courseId)) continue;
       const candidate = states.get(entry.courseId);
-      const matches = personal.matchAudience(entry, model.profile).matches;
+      const matches = personal.matchEnrollmentAudience(entry, model.profile, selected.get(entry.courseId)?.required).matches;
       // Show other cohorts only when exploring another grade or all grades. Do not
       // display another cohort's time as a selectable slot of an eligible course.
       if (!matches && (candidate?.eligible || selected.has(entry.courseId) ||

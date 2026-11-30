@@ -7,7 +7,9 @@ const { courses } = require("../../../data/courses.json");
 const official = require("../../../data/timetable/manifest.json");
 const source = require("../../../data/presentation-enrollment.json");
 
-const homerooms = [{ id: "presentation-grade-1", grade: 1, label: "所属組の判定なし" }];
+const homerooms = [1, 3].map((grade) => ({
+  id: `presentation-grade-${grade}`, grade, label: "所属組の判定なし",
+}));
 const manifest = { ...official, homerooms, termPeriods: [{ term: "second", ...source.sourcePeriod }] };
 const dataVersion = { site: null, timetable: official.version };
 const entries = personal.flattenTimetableDays(source.days).map((entry) => ({ ...entry, homeroomIds: [] }));
@@ -17,15 +19,15 @@ const robot = id("ロボット工学1");
 const python = id("Python1");
 const game = id("ゲームデザイン1");
 
-const profile = (manualSelectedCourseIds) => personal.createProfile({
-  academicYear: "2026", term: "second", grade: 1, homeroomId: homerooms[0].id,
+const profile = (manualSelectedCourseIds, grade) => personal.createProfile({
+  academicYear: "2026", term: "second", grade, homeroomId: `presentation-grade-${grade}`,
   manualSelectedCourseIds, dataVersion,
 }).profile;
 
-function build(manualSelectedCourseIds, compareDates) {
+function build(manualSelectedCourseIds, compareDates, grade = 1) {
   return ui.buildModel({
     manifest, dateKey: "2026-12-02", courses, entries, compareDates, dataVersion,
-    profileLoad: { status: "ready", profile: profile(manualSelectedCourseIds) },
+    profileLoad: { status: "ready", profile: profile(manualSelectedCourseIds, grade) },
   });
 }
 
@@ -38,4 +40,11 @@ assert.equal(scheduled.conflicts.candidateStates.find((entry) => entry.courseId 
 assert.deepEqual(ui.replaceManualSelection(scheduled, game).removedCourseIds, [python]);
 assert.ok(scheduled.filteredCourseIds.includes(robot));
 assert.ok(scheduled.filteredCourseIds.includes(cad));
-console.log("Presentation enrollment uses dated rows and isolates alternating classes.");
+const thirdYear = build([], true, 3);
+assert.deepEqual(
+  new Set(thirdYear.conflicts.candidateStates.filter(({ eligible }) => eligible).map(({ courseId }) => courseId)),
+  new Set(entries.filter(({ kind }) => kind === "class").map(({ courseId }) => courseId)),
+);
+const thirdYearScheduled = build([python], true, 3);
+assert.deepEqual(ui.replaceManualSelection(thirdYearScheduled, game).removedCourseIds, [python]);
+console.log("Presentation enrollment uses dated rows, isolates alternating classes and includes all three grades for third-year students.");

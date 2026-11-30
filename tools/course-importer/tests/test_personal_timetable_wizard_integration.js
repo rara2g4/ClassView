@@ -31,7 +31,7 @@ assert.match(wizardSource, /createDraftProfile/);
 assert.match(wizardSource, /updateManualSelection/);
 assert.match(wizardSource, /replaceManualSelection/);
 assert.match(wizardSource, /periodContextForDate/);
-assert.match(weekSource, /personal\.matchAudience/);
+assert.match(weekSource, /personal\.matchEnrollmentAudience/);
 assert.match(wizardSource, /aria-haspopup/);
 assert.match(wizardSource, /arrow-left-right/);
 assert.match(wizardSource, /calendar-x/);
