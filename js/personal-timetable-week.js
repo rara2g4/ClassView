@@ -99,8 +99,10 @@
       const names = entries.map(({ courseId, required }) => `${courseFor(courseId).title || courseId}${required ? "（必修）" : ""}`);
       button.setAttribute("aria-label", `${slotLabel(slot)} ${names.join("、") || "空き"}`);
       entries.forEach(({ courseId, required }) => {
-        const item = element("span", `personal-preview-course${required ? " is-required" : ""}`, courseFor(courseId).title || courseId);
+        const course = courseFor(courseId);
+        const item = element("span", `personal-preview-course${required ? " is-required" : ""}`, course.title || courseId);
         item.dataset.courseId = courseId;
+        item.dataset.tone = global.ClassViewLayout?.courseTone(course.category) || "neutral";
         if (required) item.append(element("small", "", "必修"));
         button.append(item);
       });

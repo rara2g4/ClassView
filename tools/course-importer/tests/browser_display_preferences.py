@@ -12,6 +12,7 @@ DRAFT = "classview.presentation2026.personalTimetable.wizardDraft.v1"
 OFFICIAL = "classview.personalTimetable.profile"
 LEGACY = "classview.demo.personalTimetable.profile"
 WEEK = "?date=2026-11-30&view=week"
+GROUP_TONES = {"blue", "purple", "pink", "teal", "orange", "slate"}
 
 
 def snapshot(page, folder, label):
@@ -103,6 +104,13 @@ def check_presentation(browser, base, width, theme, folder):
     expect(events.filter(has_text="合同企業説明会")).to_have_count(2)
     expect(events.filter(has_text="合同企業説明会").first).to_contain_text("カンファレンスセンター")
     expect(page.locator(".cv-day-notes:visible").filter(has_text="ロボット分野")).to_be_visible()
+    if not mobile:
+        palette = page.locator(".timetable-week-desktop .timetable-entry:not([data-tone=neutral])").evaluate_all(
+            """cards => Object.fromEntries(cards.map(card =>
+                [card.dataset.tone, getComputedStyle(card).backgroundColor]))"""
+        )
+        assert set(palette) == GROUP_TONES
+        assert len(set(palette.values())) == 6
     snapshot(page, folder, f"{width}-{theme}-real-week")
 
     if mobile:
@@ -124,6 +132,10 @@ def check_presentation(browser, base, width, theme, folder):
     python = card(tuesday, "Python1")
     game = card(tuesday, "ゲームデザイン1")
     expect(python).to_be_visible()
+    expect(python).to_have_attribute("data-tone", "blue")
+    expect(game).to_have_attribute("data-tone", "purple")
+    python_mark = python.evaluate("card => getComputedStyle(card).boxShadow")
+    assert python_mark != game.evaluate("card => getComputedStyle(card).boxShadow")
     if not mobile:
         cell_before = tuesday.evaluate("cell => getComputedStyle(cell).backgroundColor")
         python.locator(".personal-wizard-card__title").hover()
@@ -131,6 +143,7 @@ def check_presentation(browser, base, width, theme, folder):
         expect(tuesday).to_have_css("background-color", cell_before)
     pick(python, mobile)
     selected(python)
+    expect(python).to_have_css("box-shadow", python_mark)
     pick(game, mobile)
     expect(page.locator("#personal-conflict-dialog")).to_be_visible()
     expect(page.locator("#personal-conflict-dialog")).to_contain_text("Python1")
@@ -162,6 +175,7 @@ def check_presentation(browser, base, width, theme, folder):
     preview = "#personal-preview-open" if mobile else "#personal-preview-expand"
     page.locator(preview).click()
     expect(page.locator("#personal-preview-dialog")).to_contain_text("ロボット工学1")
+    expect(page.locator("#personal-preview-dialog .personal-preview-course[data-tone=blue]").first).to_be_visible()
     page.keyboard.press("Escape")
     snapshot(page, folder, f"{width}-{theme}-enrollment")
 
@@ -201,6 +215,13 @@ def check_presentation(browser, base, width, theme, folder):
 
     page.get_by_role("link", name="授業を探す", exact=True).click()
     expect(page.locator("#category-filter input")).to_have_count(6)
+    colors = page.locator("#category-filter label").evaluate_all(
+        """labels => Object.fromEntries(labels.map(label =>
+            [label.dataset.tone, getComputedStyle(label, '::after').backgroundColor]))"""
+    )
+    assert set(colors) == GROUP_TONES
+    assert len(set(colors.values())) == 6
+    assert "rgba(0, 0, 0, 0)" not in colors.values()
     if mobile:
         page.locator("#course-filter-toggle").click()
         page.locator(".cv-filter-group summary").first.click()
@@ -213,6 +234,7 @@ def check_presentation(browser, base, width, theme, folder):
     page.locator('.course-card__title-link[href*="id=kihon&"]').click()
     course_ready(page)
     expect(page.locator(".cv-detail-article")).to_contain_text("到達目標")
+    expect(page.locator(".cv-detail-meta")).to_have_attribute("data-tone", "slate")
     page.locator('[data-course-return="catalog"]').click()
     expect(page.locator("#keyword")).to_have_value("基本情報")
     page.locator("#keyword").fill("Webプログラミング")

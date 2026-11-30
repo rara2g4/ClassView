@@ -65,6 +65,7 @@
     );
     for (const value of uniqueValues) {
       const label = element("label");
+      if (group === categoryFilter) label.dataset.tone = layout.courseTone(value);
       const input = element("input");
       input.type = "checkbox";
       input.value = value;
@@ -84,6 +85,7 @@
   const createCourseCard = (record, terms) => {
     const { course } = record;
     const card = element("article", "course-card");
+    card.dataset.tone = layout.courseTone(course.category);
     const titleText = course.title || "名称未設定の授業";
     const heading = element("h3");
     const titleLink = element("a", "course-card__title-link", titleText);

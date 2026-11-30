@@ -239,11 +239,21 @@
     detailContents.replaceChildren(entries);
   }
 
+  const courseGroupTones = new Map([
+    ["プログラム系", "blue"],
+    ["ゲーム", "purple"],
+    ["デザイン", "pink"],
+    ["ドローン", "teal"],
+    ["セキュリティ", "orange"],
+    ["その他", "slate"],
+  ]);
+
   function courseTone(category) {
+    if (courseGroupTones.has(category)) return courseGroupTones.get(category);
     if (/デザイン|映像|美術|写真|サウンド|メディア|CG/.test(category)) return "purple";
     if (/ビジネス|キャリア|資格|基礎教養|プロジェクト/.test(category)) return "gold";
     if (/データベース|ネットワーク|セキュリティ|インフラ|システム/.test(category)) return "green";
-    return "blue";
+    return category ? "blue" : "neutral";
   }
 
   async function loadCourseGroups() {

@@ -30,7 +30,11 @@
     const header = element("header", "course-header");
     header.append(element("h1", "", course.title || "授業詳細"));
     const metadata = [course.category, course.classStyle].filter(hasText);
-    if (metadata.length) header.append(element("p", "cv-detail-meta", metadata.join("　・　")));
+    if (metadata.length) {
+      const meta = element("p", "cv-detail-meta", metadata.join("　・　"));
+      if (hasText(course.category)) meta.dataset.tone = site.courseTone(course.category);
+      header.append(meta);
+    }
     return header;
   };
 
