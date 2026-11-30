@@ -98,6 +98,7 @@
       joinTextValues(entry.groupTags, "・"),
     ].filter(Boolean).join(" / ");
     const room = joinTextValues(entry.rooms);
+    const instructor = joinTextValues(entry.instructors);
     return {
       title: typeof entry.subjectName === "string" && entry.subjectName.trim()
         ? entry.subjectName
@@ -105,8 +106,8 @@
       kind: kindLabel(entry.kind),
       audience,
       room,
-      instructor: joinTextValues(entry.instructors),
-      meta: [audience, room].filter(Boolean).join(" · "),
+      instructor,
+      meta: [audience, room, instructor].filter(Boolean).join(" · "),
       courseId: typeof entry.courseId === "string" && entry.courseId
         ? entry.courseId
         : null,
@@ -201,6 +202,7 @@
   const updatedAt = document.querySelector("#timetable-updated-at");
   const dayButton = document.querySelector("#day-view-button");
   const weekButton = document.querySelector("#week-view-button");
+  const viewSwitch = dayButton.closest(".timetable-view-switch");
   const previousButton = document.querySelector("#previous-date-button");
   const todayButton = document.querySelector("#today-button");
   const nextButton = document.querySelector("#next-date-button");
@@ -213,7 +215,7 @@
   const personalWizardApi = global.ClassViewPersonalTimetableWizard;
 
   const state = {
-    mode: "day",
+    personalView: "day",
     selectedDate: null,
     manifest: null,
     periods: null,
@@ -236,6 +238,9 @@
     interactionMessage: "",
     personalWizard: null,
   };
+
+  const viewMode = () => state.displayMode === "personal" ? state.personalView : "week";
+  const scopeFor = (requested) => requested === "school" ? "school" : personalUi.initialDisplayMode(state.profileLoad);
 
   const enrollmentManifest = () => state.presentation?.manifest || state.manifest;
   const enrollmentEntries = () => state.presentation?.entries || state.allEntries;
@@ -570,12 +575,7 @@
     const profile = model?.profile;
     const isPersonal = state.displayMode === "personal";
     pageRoot.dataset.scope = state.displayMode;
-    const url = new URL(window.location.href);
-    if (url.searchParams.get("scope") !== state.displayMode) {
-      url.searchParams.set("scope", state.displayMode);
-      window.history.replaceState(window.history.state, "", url);
-    }
-    layout.rememberSchedule();
+    layout.rememberSchedule(state.personalView);
     personalModeButton.setAttribute("aria-pressed", String(isPersonal));
     schoolModeButton.setAttribute("aria-pressed", String(!isPersonal));
     personalSettingsButton.textContent = profile ? "履修を編集" : "自分の時間割を設定";
@@ -854,12 +854,13 @@
   const render = async () => {
     if (!state.personalWizard) return;
     const version = ++renderVersion;
+    updateNavigationLabels();
     renderPersonalUi();
     state.availableDates = new Set(filterEntries(state.allEntries).map((entry) => entry.dateKey));
     state.calendar?.sync();
     setLoading();
     try {
-      if (state.mode === "day") await renderDay(version);
+      if (viewMode() === "day") await renderDay(version);
       else await renderWeek(version);
       if (version === renderVersion && (state.failedMonths.size || state.courseDataFailed)) {
         contentRoot.prepend(retryNotice("一部のデータを取得できませんでした。"));
@@ -874,7 +875,8 @@
   };
 
   const updateNavigationLabels = () => {
-    const isDay = state.mode === "day";
+    const isDay = viewMode() === "day";
+    viewSwitch.hidden = state.displayMode !== "personal";
     pageRoot?.classList.toggle("timetable-page--week", !isDay);
     previousButton.textContent = "‹";
     previousButton.setAttribute("aria-label", isDay ? "前の日" : "前の週");
@@ -894,7 +896,8 @@
   const updateUrl = (replace = false) => {
     const url = new URL(window.location.href);
     url.searchParams.set("date", formatDateKey(state.selectedDate));
-    if (state.mode === "week") url.searchParams.set("view", "week");
+    url.searchParams.set("scope", state.displayMode);
+    if (viewMode() === "week") url.searchParams.set("view", "week");
     else url.searchParams.delete("view");
     window.history[replace ? "replaceState" : "pushState"]({}, "", url);
   };
@@ -902,14 +905,14 @@
   const selectDate = (dateParts, { replace = false, updateHistory = true, expandMobileDay = false } = {}) => {
     if (!parseCalendarDate(formatDateKey(dateParts))) return;
     if (
-      state.mode === "week" &&
+      viewMode() === "week" &&
       state.selectedDate &&
       formatDateKey(startOfWeek(state.selectedDate)) !== formatDateKey(startOfWeek(dateParts))
     ) {
       resetMobileWeekExpansion();
     }
     state.selectedDate = dateParts;
-    if (expandMobileDay && state.mode === "week") {
+    if (expandMobileDay && viewMode() === "week") {
       state.mobileWeekKey = formatDateKey(startOfWeek(dateParts));
       state.mobileExpandedDateKeys = [...new Set([...state.mobileExpandedDateKeys, formatDateKey(dateParts)])];
     }
@@ -943,28 +946,24 @@
     return params.get("view") === "week" ? "week" : "day";
   };
 
-  dayButton.addEventListener("click", () => {
-    if (state.mode === "day") return;
-    state.mode = "day";
-    updateNavigationLabels();
-    updateUrl();
-    void render();
-  });
-  weekButton.addEventListener("click", () => {
-    if (state.mode === "week") return;
-    state.mode = "week";
+  const selectPersonalView = (view) => {
+    if (state.displayMode !== "personal" || state.personalView === view) return;
+    state.personalView = view;
     resetMobileWeekExpansion();
-    updateNavigationLabels();
     updateUrl();
     void render();
-  });
+  };
+  dayButton.addEventListener("click", () => selectPersonalView("day"));
+  weekButton.addEventListener("click", () => selectPersonalView("week"));
   previousButton.addEventListener("click", () =>
-    selectDate(addDays(state.selectedDate, state.mode === "day" ? -1 : -7)),
+    selectDate(addDays(state.selectedDate, viewMode() === "day" ? -1 : -7)),
   );
   nextButton.addEventListener("click", () =>
-    selectDate(addDays(state.selectedDate, state.mode === "day" ? 1 : 7)),
+    selectDate(addDays(state.selectedDate, viewMode() === "day" ? 1 : 7)),
   );
-  todayButton.addEventListener("click", () => selectDate(fromDate(new Date())));
+  todayButton.addEventListener("click", () =>
+    selectDate(fromDate(new Date()), { expandMobileDay: state.displayMode === "school" }),
+  );
 
   const openSetup = () => {
     if (!state.personalWizard) return;
@@ -976,45 +975,50 @@
     state.personalWizard.open();
   };
 
+  const changeScope = (scope) => {
+    const previousView = viewMode();
+    state.displayMode = scope;
+    if (viewMode() !== previousView) resetMobileWeekExpansion();
+    updateUrl(true);
+  };
+
   personalSettingsButton.addEventListener("click", openSetup);
   personalModeButton.addEventListener("click", () => {
     if (!state.personalModel?.profile) {
       openSetup();
       return;
     }
-    state.displayMode = "personal";
+    changeScope("personal");
     state.interactionMessage = "";
     void render();
   });
   schoolModeButton.addEventListener("click", () => {
-    state.displayMode = "school";
+    changeScope("school");
     state.interactionMessage = "";
     void render();
   });
   window.addEventListener("popstate", () => {
     state.personalWizard?.pause();
+    const previousView = viewMode();
+    const scope = new URLSearchParams(window.location.search).get("scope");
+    state.displayMode = scopeFor(scope);
+    if (state.displayMode === "personal") state.personalView = initialMode();
     const nextSelectedDate = initialDate();
-    const nextMode = initialMode();
     const weekChanged =
       state.selectedDate &&
       formatDateKey(startOfWeek(state.selectedDate)) !==
         formatDateKey(startOfWeek(nextSelectedDate));
-    if (state.mode !== nextMode || (nextMode === "week" && weekChanged)) {
+    if (previousView !== viewMode() || (viewMode() === "week" && weekChanged)) {
       resetMobileWeekExpansion();
     }
     state.selectedDate = nextSelectedDate;
-    state.mode = nextMode;
-    const scope = new URLSearchParams(window.location.search).get("scope");
-    if (scope === "school" || (scope === "personal" && state.profileLoad.profile)) state.displayMode = scope;
-    updateNavigationLabels();
+    updateUrl(true);
     void render();
   });
 
   const initialize = async () => {
     state.selectedDate = initialDate();
-    state.mode = initialMode();
     updateNavigationLabels();
-    updateUrl(true);
     try {
       if (!personal || !personalUi || !personalWizardApi) throw new Error("Personal timetable modules are unavailable");
       const manifest = await fetchJson(manifestUrl);
@@ -1073,7 +1077,7 @@
             };
           }
           state.profileLoad = { status: "ready", profile, error: null };
-          state.displayMode = "personal";
+          changeScope("personal");
           state.interactionMessage = "設定を保存しました。";
           await render();
           return { saved: true };
@@ -1083,11 +1087,13 @@
         },
       });
       const requestedScope = new URLSearchParams(window.location.search).get("scope");
-      state.displayMode = requestedScope === "school" ? "school" : personalUi.initialDisplayMode(state.profileLoad);
+      state.displayMode = scopeFor(requestedScope);
+      state.personalView = state.displayMode === "personal" || requestedScope === "personal"
+        ? initialMode() : layout.savedPersonalView();
       state.calendar = global.ClassViewCalendar.attach({
         selectedDate: () => state.selectedDate,
         selectDate,
-        viewMode: () => state.mode,
+        viewMode,
         datesWithEntries: () => state.availableDates,
       });
       showUpdatedAt();
@@ -1097,10 +1103,9 @@
         currentUrl.searchParams.delete("resumePersonal");
         window.history.replaceState({}, "", currentUrl);
       }
-      currentUrl.searchParams.set("scope", state.displayMode);
-      window.history.replaceState(window.history.state, "", currentUrl);
+      updateUrl(true);
       const saved = layout.savedView("timetable");
-      if (state.mode === "week" && Array.isArray(saved?.expanded)) {
+      if (viewMode() === "week" && Array.isArray(saved?.expanded)) {
         state.mobileWeekKey = formatDateKey(startOfWeek(state.selectedDate));
         state.mobileExpandedDateKeys = saved.expanded;
       }

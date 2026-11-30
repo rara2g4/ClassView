@@ -997,6 +997,8 @@ img {
   margin-top: calc(14 * var(--space-unit));
 }
 
+.timetable-view-switch[hidden] { display: none; }
+
 .timetable-view-switch,
 .timetable-date-navigation {
   display: flex;

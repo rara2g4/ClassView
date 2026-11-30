@@ -16,7 +16,8 @@ const courseDetailSource = read("js/course-detail.js");
 
 // ルートは同じ時間割ロジックを使う日表示で、一覧ロジックを読み込まない。
 assert.match(indexHtml, /class="page-shell timetable-page"/);
-assert.match(indexHtml, /id="day-view-button"[^>]+aria-pressed="true"/);
+assert.match(indexHtml, /class="timetable-view-switch"[^>]+hidden/);
+assert.match(indexHtml, /id="week-view-button"[^>]+aria-pressed="true"/);
 assert.match(indexHtml, /data-site-src="js\/timetable\.js"/);
 assert.doesNotMatch(indexHtml, /data-site-src="js\/course-list\.js"/);
 

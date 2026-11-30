@@ -81,6 +81,7 @@ def check_presentation(browser, base, width, theme, folder):
     page.evaluate("([key, value]) => localStorage.setItem(key, value)", [LEGACY, legacy])
     page.evaluate("key => localStorage.setItem(key, 'untouched')", OFFICIAL)
     expect(page.locator("#school-mode-button")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator(".timetable-view-switch")).to_be_hidden()
     expect(page.locator("#presentation-enrollment-note")).to_contain_text("発表用")
 
     page.locator("#display-preferences-button").click()
@@ -111,19 +112,34 @@ def check_presentation(browser, base, width, theme, folder):
         assert len(set(palette.values())) == 6
     snapshot(page, folder, f"{width}-{theme}-real-week")
 
+    page.get_by_role("button", name="次の週", exact=True).click()
+    timetable_ready(page)
+    expect(page.locator("#timetable-date-heading")).to_contain_text("12月7日")
+    expect(page.locator("#timetable-content")).to_contain_text("この週の時間割は登録されていません")
+    page.go_back()
+    timetable_ready(page)
+    expect(page.locator("#timetable-date-heading")).to_contain_text("12月4日")
+
     if mobile:
         page.locator("#calendar-button").click()
     expect(page.locator('[data-date="2026-11-30"]')).to_have_attribute("aria-pressed", "true")
     page.locator("[data-month-next]").click()
     expect(page.locator('[data-date="2026-12-02"]')).to_have_class("has-entries is-displayed-week")
     page.locator('[data-date="2026-12-02"]').click()
-    page.locator("#day-view-button").click()
-    expect(page.locator("#timetable-date-heading")).to_contain_text("12月2日")
-    expect(page.locator(".timetable-day-schedule .timetable-entry")).to_have_count(14)
-    expect(page.locator(".timetable-period__time").nth(2)).to_have_text("13:30 - 15:00")
-    assert page.locator(".timetable-period__time").first.evaluate("time => time.scrollWidth <= time.clientWidth")
-    expect(page.locator(".timetable-entry").filter(has_text="基本情報1").first).to_contain_text("本多")
-    snapshot(page, folder, f"{width}-{theme}-real-day")
+    timetable_ready(page)
+    expect(page.locator("#timetable-date-heading")).to_contain_text("12月4日")
+    assert "view=week" in page.url
+    if mobile:
+        expect(page.locator('[aria-controls="timetable-mobile-day-2026-12-02"]')).to_have_attribute("aria-expanded", "true")
+    kihon = page.locator('#timetable-content a[href*="id=kihon"]:visible').first
+    expect(events.filter(has_text="基本情報1").first).to_contain_text("本多")
+    kihon.click()
+    course_ready(page)
+    expect(page.locator(".cv-offering").first).to_contain_text("2026/12/2")
+    page.locator('[data-course-return="timetable"]').click()
+    timetable_ready(page)
+    expect(page.locator("#timetable-date-heading")).to_contain_text("12月4日")
+    expect(kihon).to_be_focused()
 
     setup_enrollment(page)
     tuesday = own_slot(page, mobile, 2, 1)
@@ -215,15 +231,27 @@ def check_presentation(browser, base, width, theme, folder):
     expect(page.locator("#personal-wizard-dialog")).to_be_hidden()
     expect(page.locator("#personal-mode-button")).to_have_attribute("aria-pressed", "true")
     timetable_ready(page)
+    expect(page.locator("#day-view-button")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#next-date-button")).to_have_attribute("aria-label", "次の日")
     expect(page.locator(".timetable-entry").filter(has_text="CAD/CAM演習1")).to_have_count(2)
     expect(page.locator(".timetable-entry").filter(has_text="ロボット工学1")).to_have_count(0)
+    expect(page.locator(".timetable-period__time").first).to_have_text("09:20 - 10:50")
+    assert page.locator(".timetable-period__time").first.evaluate("time => time.scrollWidth <= time.clientWidth")
     assert page.evaluate("key => sessionStorage.getItem(key)", DRAFT) is None
     saved = page.evaluate("key => JSON.parse(localStorage.getItem(key))", PROFILE)
     assert saved["grade"] == 1 and len(saved["manualSelectedCourseIds"]) == 3
     assert page.evaluate("key => localStorage.getItem(key)", LEGACY) == legacy
     assert page.evaluate("key => localStorage.getItem(key)", OFFICIAL) == "untouched"
+    page.locator("#school-mode-button").click()
+    timetable_ready(page)
+    expect(page.locator(".timetable-view-switch")).to_be_hidden()
     page.reload()
+    timetable_ready(page)
+    expect(page.locator("#school-mode-button")).to_have_attribute("aria-pressed", "true")
+    page.locator("#personal-mode-button").click()
+    timetable_ready(page)
     expect(page.locator("#personal-mode-button")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#day-view-button")).to_have_attribute("aria-pressed", "true")
     expect(page.locator("html")).to_have_attribute("data-theme", theme)
     page.locator("#week-view-button").click()
     timetable_ready(page)
@@ -234,6 +262,8 @@ def check_presentation(browser, base, width, theme, folder):
         expect(page.locator(".timetable-week-desktop")).to_be_visible()
     snapshot(page, folder, f"{width}-{theme}-personal-week")
 
+    page.locator("#school-mode-button").click()
+    timetable_ready(page)
     page.get_by_role("link", name="授業を探す", exact=True).click()
     expect(page.locator("#category-filter input")).to_have_count(6)
     colors = page.locator("#category-filter label").evaluate_all(
@@ -289,6 +319,10 @@ def check_presentation(browser, base, width, theme, folder):
     expect(page.locator(".cv-presentation-summary")).to_contain_text("火曜1〜2限")
     snapshot(page, folder, f"{width}-{theme}-course-sample")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.get_by_role("link", name="自分の時間割", exact=True).click()
+    timetable_ready(page)
+    expect(page.locator("#personal-mode-button")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#week-view-button")).to_have_attribute("aria-pressed", "true")
     assert not errors, errors
     ctx.close()
     print(f"Passed real school week, enrollment, save, catalog and works at {width}px / {theme}", flush=True)
@@ -338,8 +372,10 @@ def check_failures(browser, base):
 def check_layout_and_grades(browser, base):
     ctx = browser.new_context(viewport={"width": 1440, "height": 900})
     page = ctx.new_page()
-    page.goto(base + WEEK)
+    page.goto(base + "timetable.html?date=2026-11-30&view=day&scope=school")
     timetable_ready(page)
+    assert "view=week" in page.url
+    expect(page.locator(".timetable-view-switch")).to_be_hidden()
     for width in (320, 390, 760, 1024, 1440, 1920):
         page.set_viewport_size({"width": width, "height": 900})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")

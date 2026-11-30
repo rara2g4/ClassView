@@ -44,6 +44,7 @@
 
   const schedulePages = ["index.html", "timetable.html", "./"];
   const scheduleStateKey = "classview.navigation.schedule";
+  const personalViewKey = "classview.navigation.schedule.personalView";
 
   function readTab(key) {
     try { return JSON.parse(sessionStorage.getItem(key)); }
@@ -74,19 +75,29 @@
     return url;
   }
 
+  function savedPersonalView() {
+    return readTab(personalViewKey) === "week" ? "week" : "day";
+  }
+
   function scheduleUrl(scope) {
     const origin = calendar ? new URL(location.href) : returnPage(params.get("from"));
     const remembered = origin && localPage(origin.href, schedulePages)
       ? origin : localPage(readTab(scheduleStateKey), schedulePages);
     const url = remembered || new URL("index.html", document.baseURI);
     url.searchParams.delete("resumePersonal");
+    if (scope === "school") url.searchParams.set("view", "week");
+    if (scope === "personal" && url.searchParams.get("scope") !== "personal") {
+      if (savedPersonalView() === "week") url.searchParams.set("view", "week");
+      else url.searchParams.delete("view");
+    }
     if (scope) url.searchParams.set("scope", scope);
     return url.href;
   }
 
-  function rememberSchedule() {
+  function rememberSchedule(personalView) {
     brand.href = scheduleUrl();
     writeTab(scheduleStateKey, brand.href);
+    writeTab(personalViewKey, personalView);
   }
 
   let followedKey;
@@ -274,7 +285,7 @@
   if (calendar) mountSchedule();
   else if (filters) mountCatalog();
   globalThis.ClassViewLayout = Object.freeze({
-    scheduleUrl, rememberSchedule, returnPage, rememberView, savedView, restoreView,
+    scheduleUrl, rememberSchedule, savedPersonalView, returnPage, rememberView, savedView, restoreView,
     showDetailContents, courseTone, loadCourseGroups,
   });
 })();

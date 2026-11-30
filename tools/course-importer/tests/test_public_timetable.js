@@ -125,7 +125,7 @@ assert.equal(classEntry.title, "情報デザイン");
 assert.equal(classEntry.audience, "1・2年 / A組・B組");
 assert.equal(classEntry.room, "PC室");
 assert.equal(classEntry.instructor, "山田先生");
-assert.equal(classEntry.meta, "1・2年 / A組・B組 · PC室");
+assert.equal(classEntry.meta, "1・2年 / A組・B組 · PC室 · 山田先生");
 assert.equal(classEntry.courseId, "information-design");
 assert.equal(classEntry.kind, "");
 
