@@ -94,6 +94,20 @@ class CourseDataContractTests(unittest.TestCase):
         self.assertIn("timetable-2026-7e1688958f87", groups["その他"])  # 進級制作3
         self.assertIn("drone-advanced-b", groups["ドローン"])
 
+    def test_course_detail_samples_contain_only_lesson_content(self):
+        root = REPO_ROOT / "data"
+        samples = json.loads((root / "course-detail-samples.json").read_text(encoding="utf-8"))
+        courses = {c["id"]: c for c in json.loads((root / "courses.json").read_text(encoding="utf-8"))["courses"]}
+        groups = json.loads((root / "presentation-course-groups.json").read_text(encoding="utf-8"))
+        lesson_fields = {"summary", "learningGoals", "classFlow", "outcomes", "suitableFor",
+                         "topics", "tools", "assignments", "schedule"}
+        self.assertTrue(all(set(samples).intersection(ids) for ids in groups.values()))
+        for course_id, content in samples.items():
+            with self.subTest(course_id=course_id):
+                self.assertEqual(set(content), lesson_fields)
+                self.assertTrue(all(content.values()))
+                self.validator.validate({**courses[course_id], **content})
+
     def test_credits_and_total_hours_are_optional_nonnegative_numbers(self):
         self.assertFalse(self.schema["additionalProperties"])
         template = json.loads(

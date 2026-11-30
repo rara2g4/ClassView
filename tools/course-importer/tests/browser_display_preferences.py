@@ -272,6 +272,22 @@ def check_presentation(browser, base, width, theme, folder):
     expect(page.locator(".cv-offering-content")).to_have_attribute("aria-busy", "false")
     expect(page.locator(".cv-presentation-summary")).to_have_count(0)
     expect(page.locator(".course-feedback__link")).to_be_visible()
+
+    python_detail = base + "course.html?id=timetable-2026-092d90651130"
+    page.goto(python_detail)
+    course_ready(page)
+    expect(page.locator(".cv-detail-sample-note")).to_have_count(0)
+    expect(page.get_by_role("heading", name="授業概要", exact=True)).to_have_count(0)
+    assert not any("/data/course-detail-samples.json" in request for request in requests)
+    page.goto(python_detail + "&preview=sample")
+    course_ready(page)
+    expect(page.locator(".cv-detail-sample-note")).to_contain_text("授業紹介は架空です")
+    expect(page.locator(".course-summary")).to_contain_text("Pythonの基本文法")
+    expect(page.get_by_role("heading", name="到達目標", exact=True)).to_be_visible()
+    expect(page.locator(".schedule-list li")).to_have_count(5)
+    expect(page.locator(".cv-detail-info")).to_contain_text("成田")
+    expect(page.locator(".cv-presentation-summary")).to_contain_text("火曜1〜2限")
+    snapshot(page, folder, f"{width}-{theme}-course-sample")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert not errors, errors
     ctx.close()

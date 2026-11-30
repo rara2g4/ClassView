@@ -483,7 +483,8 @@
     return section;
   };
 
-  const renderCourse = (course) => {
+  const renderCourse = (course, sample) => {
+    const lesson = sample || course;
     const fragment = document.createDocumentFragment();
     fragment.append(createReturnNavigation(), createCourseHeader(course));
     const layout = element("div", "cv-detail-grid");
@@ -498,21 +499,24 @@
     const offeringContent = element("div", "cv-offering-content");
     offering.append(offeringSummary, offeringContent);
     details.append(offering);
-    if (hasText(course.summary)) {
+    if (sample) {
+      prose.append(element("p", "cv-detail-sample-note", "デザイン確認用サンプル　授業紹介は架空です。"));
+    }
+    if (hasText(lesson.summary)) {
       const summary = element("section", "cv-detail-summary");
-      summary.append(element("h2", "", "授業概要"), element("p", "course-summary", course.summary));
+      summary.append(element("h2", "", "授業概要"), element("p", "course-summary", lesson.summary));
       prose.append(summary);
     }
 
-    const primary = createPrimaryInfo(course);
+    const primary = createPrimaryInfo(lesson);
     if (primary) prose.append(primary);
 
     const presentationPlaceholder = element("div");
     prose.append(presentationPlaceholder);
-    const suitableFor = createSuitableForSection(course.suitableFor);
+    const suitableFor = createSuitableForSection(lesson.suitableFor);
     if (suitableFor) prose.append(suitableFor);
 
-    const supplementary = createSupplementaryInfo(course);
+    const supplementary = createSupplementaryInfo(lesson);
     if (supplementary) prose.append(supplementary);
 
     const worksPlaceholder = element("div");
@@ -531,7 +535,7 @@
     root.setAttribute("aria-busy", "false");
     root.replaceChildren(fragment);
     document.body.classList.add("course-page-ready");
-    document.title = `${course.title || "授業詳細"} | ClassView`;
+    document.title = `${course.title || "授業詳細"}${sample ? "（表示サンプル）" : ""} | ClassView`;
     const updateContents = () => site.showDetailContents(
       [...prose.querySelectorAll("h2:not(.visually-hidden), h3:not(.visually-hidden)")],
     );
@@ -581,13 +585,24 @@
     root.replaceChildren(section);
   };
 
+  const loadSamples = async () => {
+    if (searchParams.get("preview") !== "sample") return {};
+    try {
+      const response = await fetch(new URL("./data/course-detail-samples.json", document.baseURI), { cache: "no-cache" });
+      return response.ok ? (await response.json() ?? {}) : {};
+    } catch {
+      return {};
+    }
+  };
+
   const loadCourse = async () => {
     const courseId = searchParams.get("id");
 
     try {
-      const [response, groups] = await Promise.all([
+      const [response, groups, samples] = await Promise.all([
         fetch(COURSES_DATA_URL, { cache: "no-cache" }),
         site.loadCourseGroups(),
+        loadSamples(),
       ]);
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const data = await response.json();
@@ -599,7 +614,8 @@
         return;
       }
 
-      renderCourse({ ...course, category: groups.get(course.id) || course.category });
+      const sample = Object.hasOwn(samples, courseId) ? samples[courseId] : null;
+      renderCourse({ ...course, category: groups.get(course.id) || course.category }, sample);
     } catch (error) {
       console.error("授業情報の読み込みに失敗しました。", error);
       renderLoadError();

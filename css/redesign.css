@@ -420,6 +420,13 @@
 }
 .cv-detail-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 36%); align-items: start; gap: 30px; margin-top: 14px; }
 .cv-detail-article { grid-area: 1 / 1; min-width: 0; max-width: 720px; overflow-wrap: anywhere; }
+.cv-detail-sample-note {
+  margin: 0 0 16px;
+  padding-inline-start: 9px;
+  border-inline-start: 2px solid var(--color-line);
+  color: var(--color-subtle);
+  font-size: .75rem;
+}
 .cv-detail-article :is(h2, h3) { margin: 0 0 9px; font-size: .9375rem; line-height: 1.45; scroll-margin-top: 20px; }
 .cv-detail-article .course-summary, .cv-detail-article :is(.primary-info, .content-section, .suitable-for) p {
   margin: 0;
