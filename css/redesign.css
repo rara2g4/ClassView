@@ -216,6 +216,18 @@
 .cv-shell .cv-mobile-context { display: none; }
 
 .cv-shell .timetable-toolbar { align-items: flex-start; gap: 10px 12px; margin: 0 0 18px; }
+.cv-shell .timetable-toolbar:has(+ .personal-timetable-status:not(:empty)) { margin-bottom: 12px; }
+.cv-shell .personal-timetable-status:not(:empty) {
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--cv-border);
+  border-radius: var(--cv-radius);
+  background: var(--color-panel);
+  font-size: .8125rem;
+  overflow-wrap: anywhere;
+}
 .cv-shell .timetable-date-heading {
   margin: 0;
   font-size: 1.25rem;
@@ -569,7 +581,11 @@
   color: var(--color-text);
   font-size: .75rem;
 }
-.classview-v2 .personal-wizard-step > .personal-selection-status:not(.visually-hidden) { margin-bottom: 10px; }
+.classview-v2 .personal-wizard-step > .personal-selection-status:not(.visually-hidden) {
+  margin-bottom: 10px;
+  border-radius: var(--cv-radius);
+}
+.classview-v2 .personal-period-notice { border-radius: var(--cv-radius); }
 .classview-v2 .personal-wizard-workspace { grid-template-columns: minmax(0, 1fr) 240px; gap: 16px; margin-top: 12px; }
 .classview-v2 .personal-candidate-table th, .classview-v2 .personal-candidate-table td { border-color: var(--color-line); }
 .classview-v2 .personal-candidate-table thead th { top: var(--cv-editor-head, 60px); padding: 9px 3px; background: var(--color-panel); text-align: center; }

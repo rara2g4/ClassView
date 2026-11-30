@@ -231,6 +231,15 @@ def check_presentation(browser, base, width, theme, folder):
     expect(page.locator("#personal-wizard-dialog")).to_be_hidden()
     expect(page.locator("#personal-mode-button")).to_have_attribute("aria-pressed", "true")
     timetable_ready(page)
+    notice = page.locator("#personal-timetable-status")
+    edit = page.get_by_role("button", name="履修を編集", exact=True)
+    expect(notice).to_have_text("設定を保存しました。")
+    expect(notice).to_have_css("border-top-left-radius", edit.evaluate("el => getComputedStyle(el).borderTopLeftRadius"))
+    edit_box = edit.bounding_box()
+    notice_box = notice.bounding_box()
+    assert notice_box["y"] >= edit_box["y"] + edit_box["height"] + 10
+    assert notice_box["width"] < page.locator(".timetable-toolbar").bounding_box()["width"]
+    snapshot(page, folder, f"{width}-{theme}-save-notice")
     expect(page.locator("#day-view-button")).to_have_attribute("aria-pressed", "true")
     expect(page.locator("#next-date-button")).to_have_attribute("aria-label", "次の日")
     expect(page.locator(".timetable-entry").filter(has_text="CAD/CAM演習1")).to_have_count(2)
@@ -245,6 +254,7 @@ def check_presentation(browser, base, width, theme, folder):
     page.locator("#school-mode-button").click()
     timetable_ready(page)
     expect(page.locator(".timetable-view-switch")).to_be_hidden()
+    expect(notice).to_be_empty()
     page.reload()
     timetable_ready(page)
     expect(page.locator("#school-mode-button")).to_have_attribute("aria-pressed", "true")
