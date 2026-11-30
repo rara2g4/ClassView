@@ -836,9 +836,9 @@
     );
   };
 
-  const matchesCategoryFilter = (course, filter) => {
+  const matchesCategoryFilter = (course, filter, categoryOptions = OFFICIAL_CATEGORIES) => {
     if (filter === ALL_FILTER) return true;
-    return OFFICIAL_CATEGORIES.includes(filter) && isRecord(course) && course.category === filter;
+    return categoryOptions.includes(filter) && isRecord(course) && course.category === filter;
   };
 
   const filterCandidateCourses = ({
@@ -846,6 +846,7 @@
     entries = [],
     gradeFilter = ALL_FILTER,
     categoryFilter = ALL_FILTER,
+    categoryOptions,
     preserveCourseIds = [],
   } = {}) => {
     const preserved = new Set(Array.isArray(preserveCourseIds) ? preserveCourseIds : []);
@@ -853,7 +854,7 @@
       .filter((course) => isRecord(course) && typeof course.id === "string")
       .map((course) => {
         const gradeMatch = matchesCourseGradeFilter(course.id, entries, gradeFilter);
-        const categoryMatch = matchesCategoryFilter(course, categoryFilter);
+        const categoryMatch = matchesCategoryFilter(course, categoryFilter, categoryOptions);
         const isPreserved = preserved.has(course.id);
         return {
           courseId: course.id,

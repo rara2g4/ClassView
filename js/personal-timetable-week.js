@@ -30,6 +30,7 @@
       entries: model.periodEntries,
       gradeFilter: filters.grade,
       categoryFilter: filters.category,
+      categoryOptions: model.categoryOptions,
       preserveCourseIds: model.enrollment.effectiveCourseIds,
     }).visibleCourseIds);
     const bySlot = new Map();

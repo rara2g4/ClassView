@@ -84,6 +84,16 @@ class CourseDataContractTests(unittest.TestCase):
         self.assertTrue(any(row["subjectName"] == "ロボット工学1" for row in sources["2026-11-25"]))
         self.assertFalse(any(row["subjectName"] == "ロボット工学1" for row in sources["2026-12-02"]))
 
+    def test_presentation_groups_cover_each_course_once(self):
+        root = REPO_ROOT / "data"
+        groups = json.loads((root / "presentation-course-groups.json").read_text(encoding="utf-8"))
+        courses = json.loads((root / "courses.json").read_text(encoding="utf-8"))["courses"]
+        grouped_ids = [course_id for values in groups.values() for course_id in values]
+        self.assertEqual(list(groups), ["プログラム系", "ゲーム", "デザイン", "ドローン", "セキュリティ", "その他"])
+        self.assertCountEqual(grouped_ids, [course["id"] for course in courses])
+        self.assertIn("timetable-2026-7e1688958f87", groups["その他"])  # 進級制作3
+        self.assertIn("drone-advanced-b", groups["ドローン"])
+
     def test_credits_and_total_hours_are_optional_nonnegative_numbers(self):
         self.assertFalse(self.schema["additionalProperties"])
         template = json.loads(

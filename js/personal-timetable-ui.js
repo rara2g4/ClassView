@@ -78,6 +78,7 @@
     profileLoad,
     gradeFilter = personal.ALL_FILTER,
     categoryFilter = personal.ALL_FILTER,
+    categoryOptions,
     dataVersion = { site: null, timetable: null },
     compareDates = false,
   } = {}) => {
@@ -93,6 +94,7 @@
       enrollment: emptyEnrollment,
       conflicts: emptyConflicts,
       filters: { grade: gradeFilter, category: categoryFilter },
+      categoryOptions,
       filteredCourseIds: [],
       courses: Array.isArray(courses) ? courses : [],
       dataVersion,
@@ -128,6 +130,7 @@
       entries: periodEntries,
       gradeFilter,
       categoryFilter,
+      categoryOptions,
       preserveCourseIds: enrollment.effectiveCourseIds,
     });
     return {

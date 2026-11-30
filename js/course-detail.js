@@ -492,7 +492,10 @@
     const courseId = searchParams.get("id");
 
     try {
-      const response = await fetch(COURSES_DATA_URL, { cache: "no-cache" });
+      const [response, groups] = await Promise.all([
+        fetch(COURSES_DATA_URL, { cache: "no-cache" }),
+        site.loadCourseGroups(),
+      ]);
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const data = await response.json();
       const courses = Array.isArray(data.courses) ? data.courses : [];
@@ -503,7 +506,7 @@
         return;
       }
 
-      renderCourse(course);
+      renderCourse({ ...course, category: groups.get(course.id) || course.category });
     } catch (error) {
       console.error("授業情報の読み込みに失敗しました。", error);
       renderLoadError();

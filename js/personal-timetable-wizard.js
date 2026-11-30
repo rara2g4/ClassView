@@ -134,12 +134,6 @@
       touchCourseId: "",
     };
 
-    for (const category of personal.OFFICIAL_CATEGORIES) {
-      const option = element("option", "", category);
-      option.value = category;
-      dom.categoryFilter.append(option);
-    }
-
     const resetSelectionView = () => {
       state.gradeFilter = state.grade || personal.ALL_FILTER;
       state.categoryFilter = personal.ALL_FILTER;
@@ -216,6 +210,7 @@
         profileLoad: { status: "ready", profile: created.profile },
         dataVersion: state.context.dataVersion,
         compareDates: state.context.presentation,
+        categoryOptions: state.context.categoryOptions,
       });
       return state.model.active;
     };
@@ -291,7 +286,8 @@
       resetSelectionView();
       state.gradeFilter = [1, 2, 3, personal.ALL_FILTER].includes(draft.gradeFilter)
         ? draft.gradeFilter : state.grade || personal.ALL_FILTER;
-      state.categoryFilter = personal.OFFICIAL_CATEGORIES.includes(draft.categoryFilter) ? draft.categoryFilter : personal.ALL_FILTER;
+      state.categoryFilter = state.context.categoryOptions.includes(draft.categoryFilter)
+        ? draft.categoryFilter : personal.ALL_FILTER;
       if (Array.isArray(draft.undo)) {
         state.undo = draft.undo.filter((ids) => Array.isArray(ids) && ids.every((id) => typeof id === "string"));
       }
@@ -724,6 +720,7 @@
 
     const open = ({ restorePending = false, explicit = false } = {}) => {
       state.context = getContext();
+      state.context.categoryOptions ??= personal.OFFICIAL_CATEGORIES;
       state.periodContext = personal.periodContextForDate(state.context.dateKey, state.context.manifest);
       const draft = readDraft();
       const samePeriod = draft && draft.academicYear === state.context.manifest.academicYear &&
@@ -731,6 +728,12 @@
       if (restorePending && (!samePeriod || (!explicit && draft.pageKey !== currentPageKey()))) return false;
       const restoredScroll = samePeriod ? restoreDraft(draft) : null;
       if (restorePending && !restoredScroll) return false;
+      dom.categoryFilter.options.length = 1;
+      for (const category of state.context.categoryOptions) {
+        const option = element("option", "", category);
+        option.value = category;
+        dom.categoryFilter.append(option);
+      }
       const saved = getSavedProfile?.() || null;
       dialog.returnValue = "";
       state.detailReturn = null;

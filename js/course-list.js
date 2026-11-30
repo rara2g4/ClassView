@@ -161,17 +161,22 @@
     listRoot.setAttribute("aria-busy", "true");
     listRoot.replaceChildren(element("p", "loading", "授業情報を読み込んでいます。"));
     try {
-      const response = await fetch(COURSES_DATA_URL, { cache: "no-cache" });
+      const [response, groups] = await Promise.all([
+        fetch(COURSES_DATA_URL, { cache: "no-cache" }),
+        layout.loadCourseGroups(),
+      ]);
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const data = await response.json();
       if (!Array.isArray(data.courses)) throw new Error("Invalid course catalog");
       courses = data.courses.map((course) => {
         const fields = searchFields(course);
-        return { course, fields, text: [normalizeText(course.title), normalizeText(course.category),
+        const category = groups.get(course.id) || course.category;
+        return { course: { ...course, category }, fields,
+          text: [normalizeText(course.title), normalizeText(course.category), normalizeText(category),
           ...fields.map(({ normalized }) => normalized)].join(" ") };
       });
 
-      populateFilter(categoryFilter, data.courses.map((course) => course.category), initialParams.getAll("category"));
+      populateFilter(categoryFilter, courses.map(({ course }) => course.category), initialParams.getAll("category"));
       populateFilter(styleFilter, data.courses.map((course) => course.classStyle), initialParams.getAll("style"));
       catalogReady = true;
       applyFilters();

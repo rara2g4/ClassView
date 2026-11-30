@@ -246,10 +246,25 @@
     return "blue";
   }
 
+  async function loadCourseGroups() {
+    const byCourse = new Map();
+    try {
+      const url = new URL("./data/presentation-course-groups.json", document.baseURI);
+      const response = await fetch(url, { cache: "no-cache" });
+      if (!response.ok) return byCourse;
+      for (const [label, courseIds] of Object.entries(await response.json())) {
+        for (const id of courseIds) byCourse.set(id, label);
+      }
+    } catch {
+      byCourse.clear();
+    }
+    return byCourse;
+  }
+
   if (calendar) mountSchedule();
   else if (filters) mountCatalog();
   globalThis.ClassViewLayout = Object.freeze({
     scheduleUrl, rememberSchedule, returnPage, rememberView, savedView, restoreView,
-    showDetailContents, courseTone,
+    showDetailContents, courseTone, loadCourseGroups,
   });
 })();

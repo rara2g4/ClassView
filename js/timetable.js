@@ -239,8 +239,14 @@
 
   const enrollmentManifest = () => state.presentation?.manifest || state.manifest;
   const enrollmentEntries = () => state.presentation?.entries || state.allEntries;
+  const enrollmentCategories = () => state.presentation && state.courseGroups.size
+    ? [...new Set(state.courseGroups.values())] : undefined;
   const enrollmentCourses = () => state.presentation
-    ? state.courses.map((course) => course.courseType === "必修" ? { ...course, courseType: null } : course)
+    ? state.courses.map((course) => ({
+      ...course,
+      courseType: course.courseType === "必修" ? null : course.courseType,
+      category: state.courseGroups.get(course.id) || course.category,
+    }))
     : state.courses;
 
   const readPresentation = async (manifest) => {
@@ -335,15 +341,18 @@
 
   const readCourses = async () => {
     try {
-      const data = await fetchJson(coursesUrl);
+      const [data, groups] = await Promise.all([fetchJson(coursesUrl), layout.loadCourseGroups()]);
       if (!Array.isArray(data.courses)) throw new Error("Invalid course catalog");
       state.courses = data.courses;
+      state.courseGroups = groups;
       state.courseDataFailed = false;
     } catch {
       state.courses = [];
+      state.courseGroups = new Map();
       state.courseDataFailed = true;
     }
-    state.categoryByCourse = new Map(state.courses.map((course) => [course.id, course.category]));
+    state.categoryByCourse = new Map(state.courses.map((course) =>
+      [course.id, state.courseGroups.get(course.id) || course.category]));
   };
 
   const filterEntries = (entries, dateKey) => {
@@ -527,6 +536,7 @@
       profileLoad: state.profileLoad,
       gradeFilter: state.gradeFilter,
       categoryFilter: state.categoryFilter,
+      categoryOptions: enrollmentCategories(),
       dataVersion: currentDataVersion(),
       compareDates: Boolean(state.presentation),
     });
@@ -790,11 +800,8 @@
   const renderWeek = async (version) => {
     const { weekStart, dates, entriesByDate, failedDates } = await loadWeek();
     if (version !== renderVersion) return;
-    const documentedWeekend = dates.slice(5).some((date) => {
-      const key = formatDateKey(date);
-      return failedDates.has(key) || Object.hasOwn(state.monthDocuments.get(monthKey(date))?.days || {}, key);
-    });
-    const visibleDates = dates.slice(0, documentedWeekend ? 7 : weekDayCount(entriesByDate, weekStart));
+    const unknownWeekend = dates.slice(5).some((date) => failedDates.has(formatDateKey(date)));
+    const visibleDates = dates.slice(0, unknownWeekend ? 7 : weekDayCount(entriesByDate, weekStart));
     const allEntries = visibleDates.flatMap((dateParts) => entriesByDate.get(formatDateKey(dateParts)) || []);
     const weekEnd = visibleDates.at(-1);
     dateHeading.textContent = formatWeekRange(weekStart, weekEnd);
@@ -1041,6 +1048,7 @@
           manifest: enrollmentManifest(),
           periods: state.periods,
           courses: enrollmentCourses(),
+          categoryOptions: enrollmentCategories(),
           entries: enrollmentEntries(),
           presentation: Boolean(state.presentation),
           dateKey: formatDateKey(state.selectedDate),

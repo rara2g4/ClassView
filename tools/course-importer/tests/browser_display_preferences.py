@@ -90,14 +90,14 @@ def check_presentation(browser, base, width, theme, folder):
     page.keyboard.press("Escape")
     expect(page.locator("#display-preferences")).to_be_hidden()
 
-    expect(page.locator("#timetable-date-heading")).to_contain_text("12月6日")
+    expect(page.locator("#timetable-date-heading")).to_contain_text("12月4日")
     if mobile:
         expect(page.locator(".timetable-week-desktop")).to_be_hidden()
-        expect(page.locator(".timetable-mobile-day__toggle")).to_have_count(7)
+        expect(page.locator(".timetable-mobile-day__toggle")).to_have_count(5)
         page.locator('[aria-controls="timetable-mobile-day-2026-12-02"]').click()
     else:
         expect(page.locator(".timetable-week-desktop")).to_be_visible()
-        expect(page.locator(".timetable-week-desktop thead th")).to_have_count(8)
+        expect(page.locator(".timetable-week-desktop thead th")).to_have_count(6)
     events = page.locator(".timetable-week-mobile:visible .timetable-mobile-entry:visible") if mobile else page.locator(
         ".timetable-week-desktop:visible .timetable-entry")
     expect(events.filter(has_text="合同企業説明会")).to_have_count(2)
@@ -146,6 +146,10 @@ def check_presentation(browser, base, width, theme, folder):
     expect(card(wednesday, "進級制作3").locator(".personal-wizard-card__select")).to_have_attribute("aria-disabled", "true")
     expect(card(wednesday, "ロボット工学1")).to_have_count(0)
     page.locator("#personal-filter-reset").click()
+    page.locator("#personal-category-filter").select_option("デザイン")
+    expect(card(wednesday, "CAD/CAM演習1")).to_be_visible()
+    expect(card(wednesday, "ロボット工学1")).to_have_count(0)
+    page.locator("#personal-filter-reset").click()
     cad = card(wednesday, "CAD/CAM演習1")
     robot = card(wednesday, "ロボット工学1")
     expect(robot).to_contain_text("隔週")
@@ -190,12 +194,20 @@ def check_presentation(browser, base, width, theme, folder):
     timetable_ready(page)
     if mobile:
         expect(page.locator(".timetable-week-desktop")).to_be_hidden()
-        expect(page.locator(".timetable-mobile-day__toggle")).to_have_count(7)
+        expect(page.locator(".timetable-mobile-day__toggle")).to_have_count(5)
     else:
         expect(page.locator(".timetable-week-desktop")).to_be_visible()
     snapshot(page, folder, f"{width}-{theme}-personal-week")
 
     page.get_by_role("link", name="授業を探す", exact=True).click()
+    expect(page.locator("#category-filter input")).to_have_count(6)
+    if mobile:
+        page.locator("#course-filter-toggle").click()
+        page.locator(".cv-filter-group summary").first.click()
+    page.locator("#category-filter").get_by_label("ドローン", exact=True).check()
+    expect(page.get_by_role("link", name="ドローン基礎の授業詳細を見る", exact=True)).to_be_visible()
+    expect(page.get_by_role("link", name="Python1の授業詳細を見る", exact=True)).to_have_count(0)
+    page.locator("#course-filter-clear").click()
     page.locator("#keyword").fill("基本情報")
     expect(page.locator('.course-card__title-link[href*="id=kihon&"]')).to_be_visible()
     page.locator('.course-card__title-link[href*="id=kihon&"]').click()
@@ -258,10 +270,10 @@ def check_layout_and_grades(browser, base):
     for width in (320, 390, 760, 1024, 1440, 1920):
         page.set_viewport_size({"width": width, "height": 900})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-        if width <= 1024:
-            expect(page.locator(".timetable-mobile-day__toggle")).to_have_count(7)
+        if width < 760:
+            expect(page.locator(".timetable-mobile-day__toggle")).to_have_count(5)
             expect(page.locator(".timetable-mobile-day__toggle").first).to_be_visible()
-        else:
+        if width >= 1024:
             expect(page.locator(".timetable-week-desktop")).to_be_visible()
     page.set_viewport_size({"width": 1440, "height": 900})
     for grade, title, weekday, period in ((2, "PHP2", 3, 3), (3, "ドローン特講[B]", 4, 1)):
@@ -272,7 +284,7 @@ def check_layout_and_grades(browser, base):
         page.locator("[data-personal-close]").click()
         expect(page.locator("#personal-wizard-dialog")).to_be_hidden()
     ctx.close()
-    print("Passed the seven-day layout at 320–1920px and grade 2/3 enrollment", flush=True)
+    print("Passed the five-day layout at 320–1920px and grade 2/3 enrollment", flush=True)
 
 
 if __name__ == "__main__":
