@@ -50,10 +50,11 @@ assert.doesNotMatch(courseDetailSource, /\.\/data\/demo\//);
 assert.match(courseDetailSource, /履修選択へ戻る/);
 assert.match(courseDetailSource, /dataset\.courseReturn/);
 
-// 個人時間割では授業名リンクとカード本体の履修操作を別要素として扱う。
+// 履修選択のボタンと授業詳細リンクは独立した操作として扱う。
 const wizardSource = read("js/personal-timetable-wizard.js");
 assert.match(wizardSource, /element\("article", `personal-wizard-card/);
 assert.match(wizardSource, /element\("button", "personal-wizard-card__select"\)/);
-assert.match(wizardSource, /element\("a", "personal-wizard-card__title", title\)/);
+assert.match(wizardSource, /element\("a", "personal-wizard-card__detail-link"\)/);
+assert.match(wizardSource, /card\.append\(selectButton, detailLink\)/);
 
 console.log("Public navigation tests passed.");

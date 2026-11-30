@@ -49,6 +49,8 @@
     } else if (name === "arrow-left-right") {
       add("path", { d: "M8 3 4 7l4 4M4 7h16" });
       add("path", { d: "m16 21 4-4-4-4M20 17H4" });
+    } else if (name === "file-text") {
+      add("path", { d: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8ZM14 2v6h6M8 13h8m-8 4h8" });
     } else {
       add("path", { d: "M12 3 2.7 20h18.6L12 3Z" });
       add("path", { d: "M12 9v4M12 17h.01" });
@@ -111,6 +113,11 @@
       conflictReplace: conflictDialog.querySelector("#personal-conflict-replace"),
       conflictCancel: conflictDialog.querySelector("#personal-conflict-cancel"),
     };
+
+    const detailHint = element("span", "personal-wizard-detail-hint", "授業詳細");
+    detailHint.setAttribute("aria-hidden", "true");
+    detailHint.prepend(createIcon("file-text"));
+    dom.candidateCount.after(detailHint);
 
     const state = {
       step: 1,
@@ -555,14 +562,15 @@
       selectButton.setAttribute("aria-pressed", String(selected));
       if (required || ineligible) selectButton.setAttribute("aria-disabled", "true");
       if (blocked) selectButton.setAttribute("aria-haspopup", "dialog");
-      const content = element("div", "personal-wizard-card__content");
       const titleRow = element("span", "personal-wizard-card__title-row");
-      const titleLink = element("a", "personal-wizard-card__title", title);
-      titleLink.href = typeof getCourseDetailUrl === "function"
+      const detailLink = element("a", "personal-wizard-card__detail-link");
+      detailLink.href = typeof getCourseDetailUrl === "function"
         ? getCourseDetailUrl(courseId, entry)
         : `course.html?id=${encodeURIComponent(courseId)}`;
-      titleLink.setAttribute("aria-label", `${title}の授業詳細を見る`);
-      titleLink.addEventListener("click", (event) => {
+      detailLink.title = "授業詳細";
+      detailLink.setAttribute("aria-label", `${title}の授業詳細を見る`);
+      detailLink.append(createIcon("file-text"));
+      detailLink.addEventListener("click", (event) => {
         state.detailReturn = { courseId, slot };
         if (persistDraft()) return;
         state.detailReturn = null;
@@ -571,10 +579,9 @@
         state.notice = true;
         renderStatus();
       });
-      titleRow.append(titleLink);
       const mark = element("span", "personal-wizard-card__state");
       mark.append(createIcon(iconName));
-      titleRow.append(mark);
+      titleRow.append(mark, element("span", "personal-wizard-card__title", title));
       const details = [];
       const grades = entry.grades?.filter(Number.isInteger) || [];
       if (grades.length) details.push(`${grades.join("・")}年`);
@@ -587,7 +594,7 @@
         metadata.append(element("span", "personal-wizard-card__state-label", stateLabel), " · ");
       }
       metadata.append(details.join(" · "));
-      content.append(titleRow, metadata);
+      selectButton.append(titleRow, metadata);
       const occupancy = occupancyLabel(courseId);
       const conflictLabel = blocked ? candidate.conflicts.map(conflictDescription).join("、") : "";
       selectButton.setAttribute("aria-label", [title, stateLabel, occupancy, conflictLabel].filter(Boolean).join("。"));
@@ -598,7 +605,7 @@
           paintHighlight();
         }
       });
-      card.append(selectButton, content);
+      card.append(selectButton, detailLink);
       return card;
     };
 
@@ -648,6 +655,7 @@
       dom.undo.disabled = !state.undo.length;
       dom.reset.disabled = !state.draftProfile.manualSelectedCourseIds.length;
       dom.candidateCount.textContent = `${visibleCount}科目を表示`;
+      detailHint.hidden = !visibleCount;
       dom.mobileSummary.textContent = `${selectedCount}科目・${booked.size}コマ`;
       dom.weekCandidates.replaceChildren(days.length
         ? weekly.table(state.week, "personal-week-table personal-candidate-table", "履修候補の週間時間割", (cell, slot) => {
@@ -763,7 +771,7 @@
           dialog.scrollTop = restoredScroll.dialogScrollTop;
           window.scrollTo(0, restoredScroll.windowScrollY);
           const target = restoredScroll.returnCourseId
-            ? findCardControl(restoredScroll.returnCourseId, activeSlot(), ".personal-wizard-card__title")
+            ? findCardControl(restoredScroll.returnCourseId, activeSlot(), ".personal-wizard-card__detail-link")
             : dialog.querySelector(`[data-personal-step="${state.step}"] h3`);
           target?.focus({ preventScroll: true });
           persistDraft();

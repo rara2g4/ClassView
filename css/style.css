@@ -169,14 +169,18 @@
 .personal-slot-cards { display: grid; gap: calc(4 * var(--space-unit)); }
 .personal-week-empty { margin: 0; padding: 3px; color: var(--color-subtle); font-size: .76rem; overflow-wrap: anywhere; }
 
-.personal-wizard-card { position: relative; display: grid; min-width: 0; min-height: max(44px, calc(49 * var(--space-unit))); border: 1px solid var(--color-line); border-radius: 2px; background: var(--color-surface); color: var(--color-text); text-align: left; }
-.personal-wizard-card__select { position: absolute; z-index: 0; inset: 0; width: 100%; border: 0; border-radius: 0; background: transparent; cursor: pointer; }
+.personal-wizard-card { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; min-width: 0; min-height: max(44px, calc(49 * var(--space-unit))); border: 1px solid var(--color-line); border-radius: 2px; background: var(--color-surface); color: var(--color-text); }
+.personal-wizard-card__select { display: grid; align-content: center; gap: 3px; min-width: 0; padding: calc(5 * var(--space-unit)) calc(6 * var(--space-unit)); border: 0; border-radius: 0; background: transparent; color: inherit; text-align: start; cursor: pointer; }
 .personal-wizard-card__select[aria-disabled="true"] { cursor: default; }
 .personal-wizard-card__select:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -3px; }
-.personal-wizard-card__content { position: relative; z-index: 1; display: grid; align-content: start; gap: 3px; padding: calc(5 * var(--space-unit)) calc(6 * var(--space-unit)); pointer-events: none; }
-.personal-wizard-card__title-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 3px; }
-.personal-wizard-card__title { position: relative; z-index: 2; justify-self: start; color: var(--color-accent); overflow-wrap: anywhere; font-size: .83rem; font-weight: 650; line-height: 1.35; pointer-events: auto; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: .18em; }
-.personal-wizard-card__title:hover, .personal-wizard-card__title:focus-visible { text-decoration-color: currentColor; }
+.personal-wizard-card__title-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 4px; }
+.personal-wizard-card__title { overflow-wrap: anywhere; font-size: .83rem; font-weight: 650; line-height: 1.35; }
+.personal-wizard-card__detail-link { display: grid; place-items: center; min-inline-size: 28px; border-radius: inherit; color: var(--color-subtle); }
+.personal-wizard-card__detail-link:is(:hover, :focus-visible) { background: var(--color-accent-soft); color: var(--color-text); }
+.personal-wizard-card__detail-link:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -3px; }
+.personal-wizard-detail-hint { display: inline-flex; align-items: center; gap: 4px; color: var(--color-subtle); font-size: .75rem; white-space: nowrap; }
+.personal-wizard-detail-hint[hidden] { display: none; }
+:is(.personal-wizard-card__detail-link, .personal-wizard-detail-hint) .personal-state-icon { width: .875rem; height: .875rem; }
 .personal-wizard-card__state { display: flex; align-items: center; gap: 3px; }
 .personal-state-icon { width: 20px; height: 20px; flex: none; }
 .personal-wizard-card__state .personal-state-icon { width: .95rem; height: .95rem; }
@@ -213,7 +217,8 @@
   .personal-wizard-workspace { grid-template-columns: minmax(0, 1fr); }
   .personal-week-candidates, .personal-weekly-summary { display: none; }
   .personal-mobile-candidates { display: block; }
-  .personal-wizard-card__content { padding: calc(9 * var(--space-unit)) calc(11 * var(--space-unit)); }
+  .personal-wizard-card__select { padding: calc(9 * var(--space-unit)) calc(11 * var(--space-unit)); }
+  .personal-wizard-card__detail-link { min-inline-size: 44px; }
   .personal-wizard-card__title { font-size: .95rem; }
   .personal-wizard-card__details { font-size: .74rem; }
   #personal-preview-open:not([hidden]) { display: flex; flex: 1 0 100%; align-items: center; justify-content: space-between; }

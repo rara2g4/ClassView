@@ -559,11 +559,10 @@
   border-radius: var(--cv-radius);
   background: var(--cv-tile, var(--color-surface));
 }
-.classview-v2 .personal-wizard-card__select { border-radius: inherit; }
-.classview-v2 .personal-wizard-card__content { padding: calc(7 * var(--space-unit)); align-content: center; }
+.classview-v2 .personal-wizard-card__select { border-radius: inherit; padding: calc(7 * var(--space-unit)); }
 .classview-v2 .personal-wizard-card__title { color: var(--color-text); font-size: .6875rem; }
-.classview-v2 .personal-wizard-card__title { text-decoration: underline; text-underline-offset: .16em; }
-.classview-v2 .personal-wizard-card__select:active { background: var(--cv-hover); }
+.classview-v2 .personal-wizard-card__select:not([aria-disabled="true"]):active,
+.classview-v2 .personal-wizard-card__detail-link:is(:hover, :focus-visible) { background: var(--cv-hover); }
 .classview-v2 .personal-wizard-card__state .personal-state-icon { width: .75rem; height: .75rem; }
 .classview-v2 .personal-wizard-card.is-selected { box-shadow: none; border-color: var(--cv-blue); background: var(--cv-picked); }
 .classview-v2 .personal-wizard-card.is-required { box-shadow: none; border-color: var(--color-warning-line); background: var(--cv-required); }

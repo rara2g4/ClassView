@@ -43,13 +43,11 @@ def card(slot, title):
 
 
 def pick(course_card, mobile):
-    button = course_card.locator(".personal-wizard-card__select")
-    box = button.bounding_box()
-    pos = {"x": box["width"] - 5, "y": box["height"] / 2}
+    title = course_card.locator(".personal-wizard-card__title")
     if mobile:
-        button.tap(position=pos)
+        title.tap()
     else:
-        button.click(position=pos)
+        title.click()
 
 
 def selected(course_card, value="true"):
@@ -179,12 +177,28 @@ def check_presentation(browser, base, width, theme, folder):
     page.keyboard.press("Escape")
     snapshot(page, folder, f"{width}-{theme}-enrollment")
 
-    card(same_course, "ロボット工学1").locator("a").click()
+    robot_card = card(same_course, "ロボット工学1")
+    title = robot_card.locator(".personal-wizard-card__title")
+    detail = robot_card.get_by_role("link", name="ロボット工学1の授業詳細を見る", exact=True)
+    expect(title).to_have_css("text-decoration-line", "none")
+    expect(page.locator(".personal-wizard-detail-hint:visible")).to_have_count(1)
+    assert title.bounding_box()["x"] + title.bounding_box()["width"] <= detail.bounding_box()["x"]
+    if mobile:
+        target = detail.bounding_box()
+        assert target["width"] >= 44 and target["height"] >= 44
+        detail.tap()
+    else:
+        robot_card.locator(".personal-wizard-card__select").focus()
+        page.keyboard.press("Tab")
+        expect(detail).to_be_focused()
+        detail.press("Enter")
     course_ready(page)
     expect(page.locator(".cv-offering").first).to_contain_text("ロボット実習室")
     expect(page.locator(".cv-offering").first).to_contain_text("隔週")
     page.locator('[data-course-return="personal"]').click()
     expect(page.locator('[data-personal-step="3"]')).to_be_visible()
+    expect(detail).to_be_focused()
+    selected(robot_card)
     page.reload()
     expect(page.locator('[data-personal-step="3"]')).to_be_visible()
     selected(card(own_slot(page, mobile, 3, 2), "ロボット工学1"))
