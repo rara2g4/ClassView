@@ -74,7 +74,30 @@
   const formatDate = new Intl.DateTimeFormat("ja-JP", {
     year: "numeric", month: "numeric", day: "numeric", weekday: "short", timeZone: "UTC",
   });
+  const weekdays = "日月火水木金土";
   const textList = (values) => (Array.isArray(values) ? values.filter(hasText) : []);
+
+  const readPresentationFacts = async (read, manifest, courseId) => {
+    if (manifest.academicYear !== "2026" || manifest.termPeriods?.length || manifest.homerooms?.length) return null;
+    const source = await read("../presentation-enrollment.json", manifest.version);
+    const start = parseDate(source.sourcePeriod?.startDate);
+    const end = parseDate(source.sourcePeriod?.endDate);
+    if (source.schemaVersion !== 1 || source.timetableVersion !== manifest.version ||
+        !start || !end || start > end || !source.days || typeof source.days !== "object") return null;
+    const rows = [];
+    for (const [key, entries] of Object.entries(source.days).sort(([a], [b]) => a.localeCompare(b))) {
+      const date = parseDate(key);
+      if (!date || date < start || date > end || !Array.isArray(entries)) continue;
+      for (const entry of entries) {
+        if (entry.kind === "class" && entry.courseId === courseId && Number.isInteger(entry.period)) {
+          rows.push({ key, entry });
+        }
+      }
+    }
+    if (!rows.length) return null;
+    const timing = await read("periods.json", manifest.version).catch(() => null);
+    return { start, end, rows, periods: timing?.periods };
+  };
 
   const readTimetableFacts = async (courseId) => {
     const directory = new URL("./data/timetable/", document.baseURI);
@@ -96,11 +119,14 @@
     const start = requested ? dateKey(requested) : monday ? dateKey(monday) : months.at(-1) || "";
     const end = requested ? start : monday ? dateKey(shiftDate(monday, 6)) : `${start}-31`;
     const includedMonths = months.filter((month) => month >= start.slice(0, 7) && month <= end.slice(0, 7));
-    const outcomes = await Promise.allSettled(includedMonths.map(async (month) => {
-      const data = await read(`${month}.json`, manifest.version);
-      if (data?.yearMonth !== month || !data.days || typeof data.days !== "object") throw new Error("Invalid timetable month");
-      return data.days;
-    }));
+    const [outcomes, presentation] = await Promise.all([
+      Promise.allSettled(includedMonths.map(async (month) => {
+        const data = await read(`${month}.json`, manifest.version);
+        if (data?.yearMonth !== month || !data.days || typeof data.days !== "object") throw new Error("Invalid timetable month");
+        return data.days;
+      })),
+      readPresentationFacts(read, manifest, courseId).catch(() => null),
+    ]);
     const homerooms = new Map((manifest.homerooms || []).map(({ id, label }) => [id, label]));
     const rows = [];
     for (const outcome of outcomes) {
@@ -113,37 +139,92 @@
         });
       }
     }
-    let presentationRows = false;
-    if (!rows.length && manifest.academicYear === "2026" && !manifest.termPeriods?.length &&
-      ((requested && returnSource === "personal") || (!requested && courseId.startsWith("timetable-2026-")))) {
-      try {
-        const source = await read("../presentation-enrollment.json");
-        if (source.timetableVersion === manifest.version) {
-          for (const [key, entries] of Object.entries(source.days)) {
-            if (requested && key !== dateKey(requested)) continue;
-            for (const entry of entries) {
-              if (entry.courseId === courseId && (!requestedEntry || entry.entryId === requestedEntry)) {
-                rows.push({ key, entry });
-              }
-            }
-          }
-          presentationRows = rows.length > 0;
-        }
-      } catch { /* The current-week information and syllabus can still be shown. */ }
-    }
+    const selectedCandidates = !rows.length && requested && returnSource === "personal"
+      ? presentation?.rows.filter(({ key, entry }) => key === start && (!requestedEntry || entry.entryId === requestedEntry))
+      : [];
+    if (selectedCandidates?.length) rows.push(...selectedCandidates);
     return { rows: rows.sort((a, b) => a.key.localeCompare(b.key) || a.entry.period - b.entry.period),
-      homerooms, failed: outcomes.some(({ status }) => status === "rejected"),
-      label: presentationRows ? "PDF掲載の履修候補（発表用）" : requested ? formatDate.format(requested)
+      presentation, homerooms, requested, failed: outcomes.some(({ status }) => status === "rejected"),
+      label: selectedCandidates?.length ? "PDF掲載の履修候補（発表用）" : requested ? formatDate.format(requested)
         : monday ? `${formatDate.format(monday)}からの1週間`
           : start ? `${start.replace("-", "年")}月の登録分` : "" };
   };
 
-  const renderTimetableFacts = async (section, courseId) => {
+  const formatPeriods = (entries) => {
+    const ranges = [];
+    for (const period of [...new Set(entries.map(({ period }) => period))].sort((a, b) => a - b)) {
+      const last = ranges.at(-1);
+      if (last && period === last[1] + 1) last[1] = period;
+      else ranges.push([period, period]);
+    }
+    return ranges.map(([first, last]) => first === last ? `${first}限` : `${first}〜${last}限`).join("・");
+  };
+
+  const createPresentationSummary = ({ start, end, rows, periods }) => {
+    const byDate = new Map();
+    const byWeekday = new Map();
+    for (const { key, entry } of rows) {
+      if (!byDate.has(key)) byDate.set(key, []);
+      byDate.get(key).push(entry);
+      const weekday = parseDate(key).getUTCDay();
+      if (!byWeekday.has(weekday)) byWeekday.set(weekday, []);
+      byWeekday.get(weekday).push(entry);
+    }
+    const section = element("section", "cv-detail-summary cv-presentation-summary");
+    const heading = element("h2", "", "開講の概要");
+    heading.id = "presentation-offerings";
+    const facts = element("dl", "cv-presentation-summary__facts");
+    const sortedDays = [...byWeekday].sort(([a], [b]) => ((a + 6) % 7) - ((b + 6) % 7));
+    const slots = sortedDays.map(([weekday, entries]) =>
+      `${weekdays[weekday]}曜${formatPeriods(entries)}`).join(" / ");
+    const periodNumbers = [...new Set(rows.map(({ entry }) => entry.period))].sort((a, b) => a - b);
+    const hours = periodNumbers.flatMap((period) => {
+      const time = periods?.[period];
+      return hasText(time?.start) && hasText(time?.end) ? [`${period}限 ${time.start}〜${time.end}`] : [];
+    }).join(" / ");
+    const valuesFor = (field) => [...new Set(rows.flatMap(({ entry }) => textList(entry[field])))].join("・");
+    facts.append(createFact("掲載曜日・時限", slots));
+    if (hours) facts.append(createFact("授業時間", hours));
+    const rooms = valuesFor("rooms");
+    const notes = valuesFor("notes");
+    if (rooms) facts.append(createFact("教室・開催場所", rooms));
+    if (notes) facts.append(createFact("時間割の補足", notes));
+
+    const dates = element("details", "cv-presentation-summary__dates");
+    dates.append(element("summary", "", `掲載日を確認（${byDate.size}日）`));
+    const list = element("ul", "content-list");
+    for (const [key, entries] of byDate) {
+      const time = element("time", "", formatDate.format(parseDate(key)));
+      time.dateTime = key;
+      const item = element("li");
+      // Keep the room and notes attached to the periods where they actually appear.
+      const byDetails = new Map();
+      for (const entry of entries) {
+        const label = [...textList(entry.rooms), ...textList(entry.notes)].join("・");
+        if (!byDetails.has(label)) byDetails.set(label, []);
+        byDetails.get(label).push(entry);
+      }
+      const descriptions = [...byDetails].map(([label, group]) =>
+        label ? `${formatPeriods(group)}（${label}）` : formatPeriods(group));
+      item.append(time, document.createTextNode(`　${descriptions.join(" / ")}`));
+      list.append(item);
+    }
+    dates.append(list);
+    section.append(heading, element("p", "cv-offering-range",
+      `発表用時間割の掲載分（${formatDate.format(start)}〜${formatDate.format(end)}）`), facts, dates);
+    return section;
+  };
+
+  const renderTimetableFacts = async (section, courseId, showPresentation) => {
     section.setAttribute("aria-busy", "true");
     section.replaceChildren(element("p", "loading", "開講情報を読み込んでいます。"));
     let data;
     try { data = await readTimetableFacts(courseId); }
     catch { data = { rows: [], failed: true }; }
+    if (data.presentation) showPresentation(data.presentation);
+    const panel = section.parentElement;
+    panel.hidden = Boolean(data.presentation && !data.rows.length && !data.failed);
+    panel.open = !data.presentation || Boolean(data.requested || data.failed);
     section.replaceChildren();
     if (data.label) section.append(element("p", "cv-offering-range", data.label));
     let more;
@@ -177,7 +258,7 @@
         ? "一部の開講情報を取得できませんでした。" : "開講情報を取得できませんでした。"));
       const retry = element("button", "cv-secondary", "開講情報を再試行");
       retry.type = "button";
-      retry.addEventListener("click", () => { void renderTimetableFacts(section, courseId); });
+      retry.addEventListener("click", () => { void renderTimetableFacts(section, courseId, showPresentation); });
       section.append(retry);
     } else if (!data.rows.length) {
       const link = element("a", "text-link", "時間割で確認");
@@ -410,9 +491,12 @@
     const details = element("aside", "cv-detail-info");
     const facts = createCourseFacts(course);
     details.append(element("h2", "", "基本情報"), facts);
-    const offering = element("section", "cv-offering-section");
+    const offering = element("details", "cv-offering-section");
+    offering.open = true;
+    const offeringSummary = element("summary");
+    offeringSummary.append(element("h2", "", "時間割での開講情報"));
     const offeringContent = element("div", "cv-offering-content");
-    offering.append(element("h2", "", "時間割での開講情報"), offeringContent);
+    offering.append(offeringSummary, offeringContent);
     details.append(offering);
     if (hasText(course.summary)) {
       const summary = element("section", "cv-detail-summary");
@@ -423,6 +507,8 @@
     const primary = createPrimaryInfo(course);
     if (primary) prose.append(primary);
 
+    const presentationPlaceholder = element("div");
+    prose.append(presentationPlaceholder);
     const suitableFor = createSuitableForSection(course.suitableFor);
     if (suitableFor) prose.append(suitableFor);
 
@@ -450,7 +536,10 @@
       [...prose.querySelectorAll("h2:not(.visually-hidden), h3:not(.visually-hidden)")],
     );
     updateContents();
-    void renderTimetableFacts(offeringContent, course.id);
+    void renderTimetableFacts(offeringContent, course.id, (data) => {
+      presentationPlaceholder.replaceChildren(createPresentationSummary(data));
+      updateContents();
+    });
     const works = globalThis.ClassViewWorks;
     void works?.loadForCourse(course).then((items) => {
       const section = works.createSection(items);

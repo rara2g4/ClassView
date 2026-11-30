@@ -448,7 +448,23 @@
   background: var(--color-panel);
 }
 .cv-detail-back--end { margin-top: 22px; }
+.cv-presentation-summary__facts { margin: 10px 0 12px; }
+.cv-presentation-summary__facts .course-facts__item {
+  display: grid;
+  grid-template-columns: minmax(7rem, 26%) minmax(0, 1fr);
+  gap: 6px 12px;
+  padding: 8px 0;
+  border: 0;
+  border-top: 1px solid var(--color-line);
+}
+.cv-presentation-summary__facts dd { min-width: 0; margin: 0; }
+.cv-presentation-summary__dates { font-size: .8125rem; }
+.cv-presentation-summary__dates summary { width: fit-content; cursor: pointer; }
+.cv-presentation-summary__dates .content-list { margin-top: 8px; }
 .cv-offering-section { margin-top: 16px; border-top: 1px solid var(--color-line); padding-top: 12px; }
+.cv-offering-section > summary { cursor: pointer; font-size: .8125rem; }
+.cv-offering-section > summary h2 { display: inline; }
+.cv-offering-section[open] > summary { margin-bottom: 10px; }
 .cv-offering-range { margin: 0 0 8px; font-size: .75rem; color: var(--color-subtle); }
 .cv-offering + .cv-offering { margin-top: 8px; }
 .cv-offering-more { margin-top: 8px; }
