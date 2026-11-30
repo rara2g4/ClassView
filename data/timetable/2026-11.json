@@ -1,0 +1,615 @@
+{
+  "schemaVersion": 1,
+  "yearMonth": "2026-11",
+  "days": {
+    "2026-11-30": [
+      {
+        "entryId": "tt-4eddab3e2bf899b2",
+        "period": 1,
+        "courseId": "timetable-2026-d167a9f431d4",
+        "subjectRaw": "ドローン基礎【CDP】",
+        "subjectName": "ドローン基礎",
+        "subjectBaseName": "ドローン基礎",
+        "courseVariantTags": [],
+        "grades": [
+          1
+        ],
+        "gradeRaw": "1",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "CDP"
+        ],
+        "rooms": [
+          "アリーナ"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-826df413087df0b6",
+        "period": 1,
+        "courseId": "timetable-2026-84803ae68cae",
+        "subjectRaw": "セキュリティ概論【BSC/IBM】",
+        "subjectName": "セキュリティ概論",
+        "subjectBaseName": "セキュリティ概論",
+        "courseVariantTags": [],
+        "grades": [
+          1
+        ],
+        "gradeRaw": "1",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "BSC",
+          "IBM"
+        ],
+        "rooms": [
+          "オンライン"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-62a7a6d5e275f5ae",
+        "period": 1,
+        "courseId": "timetable-2026-f0cd53db2cf8",
+        "subjectRaw": "モノづくり１【小川・阿部】",
+        "subjectName": "モノづくり1",
+        "subjectBaseName": "モノづくり1",
+        "courseVariantTags": [],
+        "grades": [
+          1
+        ],
+        "gradeRaw": "1",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "小川",
+          "阿部"
+        ],
+        "rooms": [
+          "ロボット実習室"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-63ad5ebbe92b38e7",
+        "period": 1,
+        "courseId": "timetable-2026-53618024813d",
+        "subjectRaw": "モノづくり３【橋口・阿部】",
+        "subjectName": "モノづくり3",
+        "subjectBaseName": "モノづくり3",
+        "courseVariantTags": [],
+        "grades": [
+          2
+        ],
+        "gradeRaw": "2",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "橋口",
+          "阿部"
+        ],
+        "rooms": [
+          "スペース実習室"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-8987a9efa5a2fd09",
+        "period": 1,
+        "courseId": "timetable-2026-caf937c52f79",
+        "subjectRaw": "MOBA１・３【細川亮】",
+        "subjectName": "MOBA1・3",
+        "subjectBaseName": "MOBA1・3",
+        "courseVariantTags": [],
+        "grades": [
+          1,
+          2
+        ],
+        "gradeRaw": "1,2",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "細川亮"
+        ],
+        "rooms": [
+          "オンライン"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-d3e84e14719aea36",
+        "period": 1,
+        "courseId": "timetable-2026-01f03296685c",
+        "subjectRaw": "Photoshop１・３【中野】",
+        "subjectName": "Photoshop1・3",
+        "subjectBaseName": "Photoshop1・3",
+        "courseVariantTags": [],
+        "grades": [
+          1,
+          2
+        ],
+        "gradeRaw": "1,2",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "中野"
+        ],
+        "rooms": [
+          "クリエイティブ2"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-43f3803303a02ed3",
+        "period": 1,
+        "courseId": "timetable-2026-39e6dca7d496",
+        "subjectRaw": "ゲーム制作１・３・[E]【蒲田】",
+        "subjectName": "ゲーム制作1・3・[E]",
+        "subjectBaseName": "ゲーム制作1・3",
+        "courseVariantTags": [
+          "E"
+        ],
+        "grades": [
+          1,
+          2,
+          3
+        ],
+        "gradeRaw": "1,2,3",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "蒲田"
+        ],
+        "rooms": [
+          "GAMEROOM2"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-5ad600fdfa5e57bd",
+        "period": 2,
+        "courseId": "timetable-2026-d167a9f431d4",
+        "subjectRaw": "ドローン基礎【CDP】",
+        "subjectName": "ドローン基礎",
+        "subjectBaseName": "ドローン基礎",
+        "courseVariantTags": [],
+        "grades": [
+          1
+        ],
+        "gradeRaw": "1",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "CDP"
+        ],
+        "rooms": [
+          "アリーナ"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-b8adaaee82df9348",
+        "period": 2,
+        "courseId": "timetable-2026-f0cd53db2cf8",
+        "subjectRaw": "モノづくり１【小川・阿部】",
+        "subjectName": "モノづくり1",
+        "subjectBaseName": "モノづくり1",
+        "courseVariantTags": [],
+        "grades": [
+          1
+        ],
+        "gradeRaw": "1",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "小川",
+          "阿部"
+        ],
+        "rooms": [
+          "ロボット実習室"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-658dbf6e2297a336",
+        "period": 2,
+        "courseId": "timetable-2026-53618024813d",
+        "subjectRaw": "モノづくり３【橋口・阿部】",
+        "subjectName": "モノづくり3",
+        "subjectBaseName": "モノづくり3",
+        "courseVariantTags": [],
+        "grades": [
+          2
+        ],
+        "gradeRaw": "2",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "橋口",
+          "阿部"
+        ],
+        "rooms": [
+          "スペース実習室"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-a84749d636e643dd",
+        "period": 2,
+        "courseId": "timetable-2026-caf937c52f79",
+        "subjectRaw": "MOBA１・３【細川亮】",
+        "subjectName": "MOBA1・3",
+        "subjectBaseName": "MOBA1・3",
+        "courseVariantTags": [],
+        "grades": [
+          1,
+          2
+        ],
+        "gradeRaw": "1,2",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "細川亮"
+        ],
+        "rooms": [
+          "オンライン"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-4e70edd0a3dfe6ca",
+        "period": 2,
+        "courseId": "timetable-2026-01f03296685c",
+        "subjectRaw": "Photoshop１・３【中野】",
+        "subjectName": "Photoshop1・3",
+        "subjectBaseName": "Photoshop1・3",
+        "courseVariantTags": [],
+        "grades": [
+          1,
+          2
+        ],
+        "gradeRaw": "1,2",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "中野"
+        ],
+        "rooms": [
+          "クリエイティブ2"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-51351b3ed2d9538e",
+        "period": 2,
+        "courseId": "timetable-2026-e490d2742bb5",
+        "subjectRaw": "アルゴリズム１・２【レーザーシステム】",
+        "subjectName": "アルゴリズム1・2",
+        "subjectBaseName": "アルゴリズム1・2",
+        "courseVariantTags": [],
+        "grades": [
+          1,
+          2
+        ],
+        "gradeRaw": "1,2",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "レーザーシステム"
+        ],
+        "rooms": [
+          "オンライン"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-3a31355938142952",
+        "period": 2,
+        "courseId": "timetable-2026-39e6dca7d496",
+        "subjectRaw": "ゲーム制作１・３・[E]【蒲田】",
+        "subjectName": "ゲーム制作1・3・[E]",
+        "subjectBaseName": "ゲーム制作1・3",
+        "courseVariantTags": [
+          "E"
+        ],
+        "grades": [
+          1,
+          2,
+          3
+        ],
+        "gradeRaw": "1,2,3",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "蒲田"
+        ],
+        "rooms": [
+          "GAMEROOM2"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-b74a6874853773d0",
+        "period": 3,
+        "courseId": "timetable-2026-76e57d0538d8",
+        "subjectRaw": "デザイン企画１【深沢】",
+        "subjectName": "デザイン企画1",
+        "subjectBaseName": "デザイン企画1",
+        "courseVariantTags": [],
+        "grades": [
+          1
+        ],
+        "gradeRaw": "1",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "深沢"
+        ],
+        "rooms": [
+          "オープンホール"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-0493db4f4eeff765",
+        "period": 3,
+        "courseId": "timetable-2026-cd8ac8502e3a",
+        "subjectRaw": "AI基礎【成田】",
+        "subjectName": "AI基礎",
+        "subjectBaseName": "AI基礎",
+        "courseVariantTags": [],
+        "grades": [
+          1
+        ],
+        "gradeRaw": "1",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "成田"
+        ],
+        "rooms": [
+          "オンライン"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-7d575d9d9348f52a",
+        "period": 3,
+        "courseId": "timetable-2026-03bda3713667",
+        "subjectRaw": "Unity１【蒲田】",
+        "subjectName": "Unity1",
+        "subjectBaseName": "Unity1",
+        "courseVariantTags": [],
+        "grades": [
+          1
+        ],
+        "gradeRaw": "1",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "蒲田"
+        ],
+        "rooms": [
+          "GAMEROOM2"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-141b1721c8222d8c",
+        "period": 3,
+        "courseId": "timetable-2026-53618024813d",
+        "subjectRaw": "モノづくり３【橋口・阿部】",
+        "subjectName": "モノづくり3",
+        "subjectBaseName": "モノづくり3",
+        "courseVariantTags": [],
+        "grades": [
+          2
+        ],
+        "gradeRaw": "2",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "橋口",
+          "阿部"
+        ],
+        "rooms": [
+          "スペース実習室"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-1e8bb71f82e5f8e9",
+        "period": 3,
+        "courseId": "timetable-2026-61a4d15c0a42",
+        "subjectRaw": "動画編集２・AfterEffects[C]・自由選択【中野】",
+        "subjectName": "動画編集2・AfterEffects[C]・自由選択",
+        "subjectBaseName": "動画編集2・AfterEffects・自由選択",
+        "courseVariantTags": [
+          "C"
+        ],
+        "grades": [
+          2,
+          3
+        ],
+        "gradeRaw": "2,3",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "中野"
+        ],
+        "rooms": [
+          "クリエイティブ2"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-c0c5bd2866abde34",
+        "period": 3,
+        "courseId": "timetable-2026-dbdc33be080f",
+        "subjectRaw": "イベント企画・運営２・[D]【eek】",
+        "subjectName": "イベント企画・運営2・[D]",
+        "subjectBaseName": "イベント企画・運営2",
+        "courseVariantTags": [
+          "D"
+        ],
+        "grades": [
+          2,
+          3
+        ],
+        "gradeRaw": "2,3",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "eek"
+        ],
+        "rooms": [
+          "オンライン"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-b497e9b2a914c973",
+        "period": 4,
+        "courseId": "timetable-2026-cd8ac8502e3a",
+        "subjectRaw": "AI基礎【成田】",
+        "subjectName": "AI基礎",
+        "subjectBaseName": "AI基礎",
+        "courseVariantTags": [],
+        "grades": [
+          1
+        ],
+        "gradeRaw": "1",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "成田"
+        ],
+        "rooms": [
+          "オンライン"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-a241f3ad1650b86b",
+        "period": 4,
+        "courseId": "timetable-2026-03bda3713667",
+        "subjectRaw": "Unity１【蒲田】",
+        "subjectName": "Unity1",
+        "subjectBaseName": "Unity1",
+        "courseVariantTags": [],
+        "grades": [
+          1
+        ],
+        "gradeRaw": "1",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "蒲田"
+        ],
+        "rooms": [
+          "GAMEROOM2"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-76d74c0af114fc52",
+        "period": 4,
+        "courseId": "timetable-2026-53618024813d",
+        "subjectRaw": "モノづくり３【橋口・阿部】",
+        "subjectName": "モノづくり3",
+        "subjectBaseName": "モノづくり3",
+        "courseVariantTags": [],
+        "grades": [
+          2
+        ],
+        "gradeRaw": "2",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "橋口",
+          "阿部"
+        ],
+        "rooms": [
+          "スペース実習室"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-18e90904c659e458",
+        "period": 4,
+        "courseId": "timetable-2026-61a4d15c0a42",
+        "subjectRaw": "動画編集２・AfterEffects[C]・自由選択【中野】",
+        "subjectName": "動画編集2・AfterEffects[C]・自由選択",
+        "subjectBaseName": "動画編集2・AfterEffects・自由選択",
+        "courseVariantTags": [
+          "C"
+        ],
+        "grades": [
+          2,
+          3
+        ],
+        "gradeRaw": "2,3",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "中野"
+        ],
+        "rooms": [
+          "クリエイティブ2"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-4e8c28e5be58c301",
+        "period": 4,
+        "courseId": "timetable-2026-dbdc33be080f",
+        "subjectRaw": "イベント企画・運営２・[D]【eek】",
+        "subjectName": "イベント企画・運営2・[D]",
+        "subjectBaseName": "イベント企画・運営2",
+        "courseVariantTags": [
+          "D"
+        ],
+        "grades": [
+          2,
+          3
+        ],
+        "gradeRaw": "2,3",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "eek"
+        ],
+        "rooms": [
+          "オンライン"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      }
+    ]
+  }
+}

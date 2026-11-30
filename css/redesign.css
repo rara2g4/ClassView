@@ -160,18 +160,8 @@
 .cv-support .personal-profile-summary { margin: 0 8px 5px; }
 .cv-support .timetable-notice { margin: 0 8px; }
 .cv-support .timetable-notice summary { font-size: inherit; }
-.cv-mode {
-  order: 5;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 3px 10px;
-  padding: 6px 8px 0;
-  border-top: 1px solid var(--color-line);
-  color: var(--color-subtle);
-  font-size: .75rem;
-}
-.cv-mode a { padding: 4px 0; color: var(--color-text); }
+.presentation-enrollment-note { margin: 0 0 10px; color: var(--color-subtle); font-size: .75rem; }
+.cv-day-notes { margin: 8px 0; padding-inline-start: 1.3em; color: var(--color-subtle); font-size: .75rem; }
 
 .cv-secondary, .cv-shell .personal-settings-button, .classview-v2 .personal-wizard-actions button,
 .classview-v2 .personal-week-actions button, .classview-v2 .personal-week-filters button,
@@ -241,10 +231,11 @@
 .cv-shell .timetable-page:not([data-scope="personal"]) .personal-settings-button { display: none; }
 .cv-shell .timetable-results { margin: 0; }
 .cv-shell .timetable-day-schedule { max-width: 660px; margin: 30px auto 0; border: 0; }
-.cv-shell .timetable-period { grid-template-columns: 56px minmax(0, 1fr); align-items: center; gap: 14px; border: 0; margin-bottom: 12px; }
-.cv-shell .timetable-period__heading { padding: 0; text-align: end; }
+.cv-shell .timetable-period { grid-template-columns: 56px minmax(0, 1fr); align-items: start; gap: 14px; border: 0; margin-bottom: 12px; }
+.cv-shell .timetable-period__heading { min-width: 0; padding: 0; text-align: end; }
 .cv-shell .timetable-period__label { font-size: .75rem; color: var(--color-subtle); font-weight: 500; }
 .cv-shell .timetable-period__time { margin-top: 2px; font-size: .625rem; }
+.cv-shell .timetable-day-schedule .timetable-period__time { white-space: normal; }
 .cv-shell .timetable-period__entries { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; padding: 0; border: 0; }
 .cv-shell .timetable-period__empty {
   display: grid;
@@ -382,7 +373,6 @@
 .cv-detail-back .text-link { min-height: 0; padding: 0; gap: 6px; color: var(--color-subtle); font-size: .75rem; font-weight: 500; text-decoration: none; }
 .cv-detail-back .text-link:hover { text-decoration: underline; }
 .cv-shell .course-header h1 { margin: 0; font-size: 1.75rem; line-height: 1.3; letter-spacing: -.7px; overflow-wrap: anywhere; }
-.cv-shell .course-demo-label { color: var(--color-subtle); }
 .cv-detail-meta { margin: 8px 0 22px; color: var(--color-subtle); font-size: .8125rem; }
 .cv-detail-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 36%); align-items: start; gap: 30px; margin-top: 14px; }
 .cv-detail-article { grid-area: 1 / 1; min-width: 0; max-width: 720px; overflow-wrap: anywhere; }
@@ -619,7 +609,6 @@
   .cv-context:is(.is-open, :has(.calendar-panel[open])) { display: block; max-width: 300px; }
   .cv-context .calendar-panel .panel-heading { display: flex; }
   .cv-context .calendar-panel .panel-heading button { min-width: 32px; min-height: 32px; }
-  .cv-mode { order: 0; padding: 0 4px; border: 0; }
   .cv-support { display: none; }
   .cv-context:has(.calendar-panel[open]) + .cv-support { display: block; order: 0; }
   .cv-shell .page-shell { padding: calc(16 * var(--space-unit)) 12px 24px; }

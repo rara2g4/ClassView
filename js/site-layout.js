@@ -9,7 +9,13 @@
   const settings = document.querySelector("#display-preferences-button");
   const calendar = document.querySelector("#timetable-calendar");
   const filters = document.querySelector("#course-search-filters");
-  const params = new URLSearchParams(location.search);
+  const currentUrl = new URL(location.href);
+  // Old bookmarks open the live data without importing their old demo state.
+  if (currentUrl.searchParams.has("demo")) {
+    currentUrl.searchParams.delete("demo");
+    history.replaceState(history.state, "", currentUrl);
+  }
+  const params = currentUrl.searchParams;
   const iconPaths = {
     calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>',
     school: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M11 9v12"/>',
@@ -36,18 +42,8 @@
     return node;
   }
 
-  function navigationUrl(page, values) {
-    const url = new URL(page, document.baseURI);
-    for (const [key, value] of Object.entries(values)) {
-      if (value) url.searchParams.set(key, value);
-    }
-    return url.href;
-  }
-
   const schedulePages = ["index.html", "timetable.html", "./"];
-  const demoMode = params.get("demo") === "1" || (params.get("demo") !== "0" && Boolean(calendar));
-  const mode = demoMode ? "1" : "0";
-  const scheduleStateKey = (value) => `classview.navigation.schedule.${value}`;
+  const scheduleStateKey = "classview.navigation.schedule";
 
   function readTab(key) {
     try { return JSON.parse(sessionStorage.getItem(key)); }
@@ -73,25 +69,24 @@
   function returnPage(source) {
     if (!["timetable", "personal", "catalog"].includes(source)) return null;
     const url = localPage(params.get("return"), source === "catalog" ? ["courses.html"] : schedulePages);
-    if (!url || (url.searchParams.has("demo") && url.searchParams.get("demo") !== mode)) return null;
-    url.searchParams.set("demo", mode);
+    if (!url) return null;
+    url.searchParams.delete("demo");
     return url;
   }
 
-  function scheduleUrl(scope, targetMode = mode) {
+  function scheduleUrl(scope) {
     const origin = calendar ? new URL(location.href) : returnPage(params.get("from"));
-    const remembered = targetMode === mode && origin && localPage(origin.href, schedulePages)
-      ? origin : localPage(readTab(scheduleStateKey(targetMode)), schedulePages);
+    const remembered = origin && localPage(origin.href, schedulePages)
+      ? origin : localPage(readTab(scheduleStateKey), schedulePages);
     const url = remembered || new URL("index.html", document.baseURI);
     url.searchParams.delete("resumePersonal");
-    url.searchParams.set("demo", targetMode);
     if (scope) url.searchParams.set("scope", scope);
     return url.href;
   }
 
   function rememberSchedule() {
-    writeTab(scheduleStateKey(mode), scheduleUrl());
-    refreshModeLinks();
+    brand.href = scheduleUrl();
+    writeTab(scheduleStateKey, brand.href);
   }
 
   let followedKey;
@@ -102,14 +97,14 @@
 
   function rememberView(kind, extra = {}) {
     const focus = followedKey || document.activeElement?.dataset.returnKey;
-    writeTab(`classview.navigation.view.${mode}.${kind}`, {
+    writeTab(`classview.navigation.view.${kind}`, {
       page: location.pathname + location.search, scroll: window.scrollY, focus, ...extra,
     });
     followedKey = undefined;
   }
 
   function savedView(kind) {
-    const saved = readTab(`classview.navigation.view.${mode}.${kind}`);
+    const saved = readTab(`classview.navigation.view.${kind}`);
     return saved?.page === location.pathname + location.search ? saved : null;
   }
 
@@ -132,7 +127,6 @@
     return labelled(target, kind === "school" ? "school" : "calendar", label);
   }
 
-  courses.href = navigationUrl("courses.html", { demo: mode });
   if (params.get("from") === "catalog") courses.setAttribute("aria-current", "page");
   links.replaceChildren(
     destination("personal-mode-button", "personal", "自分の時間割"),
@@ -147,19 +141,7 @@
   const support = element("div", "cv-support");
   sidebar.replaceChildren(brand, links, actions, context, support);
   actions.append(settings);
-  const modePanel = element("div", "cv-mode");
-  const modeLabel = element("span", "", demoMode ? "デモモード（架空データ）" : "通常版");
-  const modeLink = element("a", "", demoMode ? "通常版へ" : "デモを試す");
-  modePanel.append(modeLabel, modeLink);
-  sidebar.append(modePanel);
-
-  function refreshModeLinks() {
-    brand.href = scheduleUrl();
-    const opposite = demoMode ? "0" : "1";
-    modeLink.href = calendar ? scheduleUrl("", opposite) : navigationUrl("courses.html", { demo: opposite });
-  }
-
-  refreshModeLinks();
+  brand.href = scheduleUrl();
   sidebar.before(shell);
   shell.append(sidebar, root);
   document.documentElement.classList.add("classview-v2");
@@ -267,7 +249,7 @@
   if (calendar) mountSchedule();
   else if (filters) mountCatalog();
   globalThis.ClassViewLayout = Object.freeze({
-    demoMode, scheduleUrl, rememberSchedule, returnPage, rememberView, savedView, restoreView,
+    scheduleUrl, rememberSchedule, returnPage, rememberView, savedView, restoreView,
     showDetailContents, courseTone,
   });
 })();

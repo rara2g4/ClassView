@@ -1,0 +1,1932 @@
+{
+  "schemaVersion": 1,
+  "yearMonth": "2026-12",
+  "days": {
+    "2026-12-01": [
+      {
+        "entryId": "tt-817212e3cff09b4f",
+        "period": 1,
+        "courseId": "timetable-2026-092d90651130",
+        "subjectRaw": "Python１【成田】",
+        "subjectName": "Python1",
+        "subjectBaseName": "Python1",
+        "courseVariantTags": [],
+        "grades": [
+          1
+        ],
+        "gradeRaw": "1",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "成田"
+        ],
+        "rooms": [
+          "オンライン"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-5d24cda6d995cb91",
+        "period": 1,
+        "courseId": "timetable-2026-4990779a9a21",
+        "subjectRaw": "ゲームデザイン１【斉藤】",
+        "subjectName": "ゲームデザイン1",
+        "subjectBaseName": "ゲームデザイン1",
+        "courseVariantTags": [],
+        "grades": [
+          1
+        ],
+        "gradeRaw": "1",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "斉藤"
+        ],
+        "rooms": [
+          "721",
+          "722"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-355c967431d047b0",
+        "period": 1,
+        "courseId": "timetable-2026-d9bc4bde5316",
+        "subjectRaw": "eスポーツ基礎【PCCS】",
+        "subjectName": "eスポーツ基礎",
+        "subjectBaseName": "eスポーツ基礎",
+        "courseVariantTags": [],
+        "grades": [
+          1
+        ],
+        "gradeRaw": "1",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "PCCS"
+        ],
+        "rooms": [
+          "オンライン"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-7f1887e699de08a9",
+        "period": 1,
+        "courseId": "timetable-2026-f9f0659630d7",
+        "subjectRaw": "ドローン応用２【CDP】",
+        "subjectName": "ドローン応用2",
+        "subjectBaseName": "ドローン応用2",
+        "courseVariantTags": [],
+        "grades": [
+          2,
+          3
+        ],
+        "gradeRaw": "2,3",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "CDP"
+        ],
+        "rooms": [
+          "アリーナ"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-246250ea79a1290e",
+        "period": 1,
+        "courseId": "timetable-2026-54dc678abc7b",
+        "subjectRaw": "ドローン応用[D]【CDP】",
+        "subjectName": "ドローン応用[D]",
+        "subjectBaseName": "ドローン応用",
+        "courseVariantTags": [
+          "D"
+        ],
+        "grades": [
+          2,
+          3
+        ],
+        "gradeRaw": "2,3",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "CDP"
+        ],
+        "rooms": [
+          "723",
+          "724"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-e7e45f2497ed8a0b",
+        "period": 1,
+        "courseId": "timetable-2026-26670ed1f3f5",
+        "subjectRaw": "VR制作１・３・[E]【小野寺】",
+        "subjectName": "VR制作1・3・[E]",
+        "subjectBaseName": "VR制作1・3",
+        "courseVariantTags": [
+          "E"
+        ],
+        "grades": [
+          1,
+          2,
+          3
+        ],
+        "gradeRaw": "1,2,3",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "小野寺"
+        ],
+        "rooms": [
+          "オープンホール"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-e27e15b0e64df554",
+        "period": 2,
+        "courseId": "timetable-2026-092d90651130",
+        "subjectRaw": "Python１【成田】",
+        "subjectName": "Python1",
+        "subjectBaseName": "Python1",
+        "courseVariantTags": [],
+        "grades": [
+          1
+        ],
+        "gradeRaw": "1",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "成田"
+        ],
+        "rooms": [
+          "オンライン"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-ae73cffe5dcbdc9e",
+        "period": 2,
+        "courseId": "timetable-2026-4990779a9a21",
+        "subjectRaw": "ゲームデザイン１【斉藤】",
+        "subjectName": "ゲームデザイン1",
+        "subjectBaseName": "ゲームデザイン1",
+        "courseVariantTags": [],
+        "grades": [
+          1
+        ],
+        "gradeRaw": "1",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "斉藤"
+        ],
+        "rooms": [
+          "721",
+          "722"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-f24d73f798b0c75e",
+        "period": 2,
+        "courseId": "timetable-2026-d9bc4bde5316",
+        "subjectRaw": "eスポーツ基礎【PCCS】",
+        "subjectName": "eスポーツ基礎",
+        "subjectBaseName": "eスポーツ基礎",
+        "courseVariantTags": [],
+        "grades": [
+          1
+        ],
+        "gradeRaw": "1",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "PCCS"
+        ],
+        "rooms": [
+          "オンライン"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-c00b26748b9c85bb",
+        "period": 2,
+        "courseId": "timetable-2026-a00e62dc863b",
+        "subjectRaw": "デッサン１【戸山】",
+        "subjectName": "デッサン1",
+        "subjectBaseName": "デッサン1",
+        "courseVariantTags": [],
+        "grades": [
+          1
+        ],
+        "gradeRaw": "1",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "戸山"
+        ],
+        "rooms": [
+          "トレーニングセンター"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-d0bfd079d35616d6",
+        "period": 2,
+        "courseId": "timetable-2026-5158fbf32e33",
+        "subjectRaw": "セキュリティマネジメント【阿部】",
+        "subjectName": "セキュリティマネジメント",
+        "subjectBaseName": "セキュリティマネジメント",
+        "courseVariantTags": [],
+        "grades": [
+          2
+        ],
+        "gradeRaw": "2",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "阿部"
+        ],
+        "rooms": [
+          "オンライン"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-3293e28652343763",
+        "period": 2,
+        "courseId": "timetable-2026-f9f0659630d7",
+        "subjectRaw": "ドローン応用２【CDP】",
+        "subjectName": "ドローン応用2",
+        "subjectBaseName": "ドローン応用2",
+        "courseVariantTags": [],
+        "grades": [
+          2,
+          3
+        ],
+        "gradeRaw": "2,3",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "CDP"
+        ],
+        "rooms": [
+          "アリーナ"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-916366d6ce8ac864",
+        "period": 2,
+        "courseId": "timetable-2026-54dc678abc7b",
+        "subjectRaw": "ドローン応用[D]【CDP】",
+        "subjectName": "ドローン応用[D]",
+        "subjectBaseName": "ドローン応用",
+        "courseVariantTags": [
+          "D"
+        ],
+        "grades": [
+          2,
+          3
+        ],
+        "gradeRaw": "2,3",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "CDP"
+        ],
+        "rooms": [
+          "723",
+          "724"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-ec7903ef3d00400c",
+        "period": 2,
+        "courseId": "timetable-2026-26670ed1f3f5",
+        "subjectRaw": "VR制作１・３・[E]【小野寺】",
+        "subjectName": "VR制作1・3・[E]",
+        "subjectBaseName": "VR制作1・3",
+        "courseVariantTags": [
+          "E"
+        ],
+        "grades": [
+          1,
+          2,
+          3
+        ],
+        "gradeRaw": "1,2,3",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "小野寺"
+        ],
+        "rooms": [
+          "オープンホール"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-5d14c4c056c1cb89",
+        "period": 3,
+        "courseId": "timetable-2026-4bf4082c3f31",
+        "subjectRaw": "プラットフォーム【小野寺】",
+        "subjectName": "プラットフォーム",
+        "subjectBaseName": "プラットフォーム",
+        "courseVariantTags": [],
+        "grades": [
+          1
+        ],
+        "gradeRaw": "1",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "小野寺"
+        ],
+        "rooms": [
+          "オープンホール"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-ce9694d4a2113411",
+        "period": 3,
+        "courseId": "timetable-2026-7fedbb6bfd16",
+        "subjectRaw": "コミュニケーション２【先名】",
+        "subjectName": "コミュニケーション2",
+        "subjectBaseName": "コミュニケーション2",
+        "courseVariantTags": [],
+        "grades": [
+          1
+        ],
+        "gradeRaw": "1",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "先名"
+        ],
+        "rooms": [
+          "クリエイティブ1"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-a6048a5061332720",
+        "period": 3,
+        "courseId": "timetable-2026-d692aabdeed5",
+        "subjectRaw": "ゲームデザイン３【斉藤】",
+        "subjectName": "ゲームデザイン3",
+        "subjectBaseName": "ゲームデザイン3",
+        "courseVariantTags": [],
+        "grades": [
+          2
+        ],
+        "gradeRaw": "2",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "斉藤"
+        ],
+        "rooms": [
+          "721",
+          "722"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-3d15c953eadb9f2b",
+        "period": 3,
+        "courseId": "timetable-2026-5966d3ed1559",
+        "subjectRaw": "デッサン３【戸山】",
+        "subjectName": "デッサン3",
+        "subjectBaseName": "デッサン3",
+        "courseVariantTags": [],
+        "grades": [
+          2
+        ],
+        "gradeRaw": "2",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "戸山"
+        ],
+        "rooms": [
+          "トレーニングセンター"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-b7b4f341bfaa55d2",
+        "period": 3,
+        "courseId": "timetable-2026-6406c4810c4b",
+        "subjectRaw": "情報セキュリティ演習２・[E]【阿部】",
+        "subjectName": "情報セキュリティ演習2・[E]",
+        "subjectBaseName": "情報セキュリティ演習2",
+        "courseVariantTags": [
+          "E"
+        ],
+        "grades": [
+          2,
+          3
+        ],
+        "gradeRaw": "2,3",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "阿部"
+        ],
+        "rooms": [
+          "オンライン"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-793cf10a289d3cec",
+        "period": 3,
+        "courseId": "timetable-2026-f9f0659630d7",
+        "subjectRaw": "ドローン応用２【CDP】",
+        "subjectName": "ドローン応用2",
+        "subjectBaseName": "ドローン応用2",
+        "courseVariantTags": [],
+        "grades": [
+          2,
+          3
+        ],
+        "gradeRaw": "2,3",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "CDP"
+        ],
+        "rooms": [
+          "アリーナ"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-c4e274281be982a4",
+        "period": 3,
+        "courseId": "timetable-2026-54dc678abc7b",
+        "subjectRaw": "ドローン応用[D]【CDP】",
+        "subjectName": "ドローン応用[D]",
+        "subjectBaseName": "ドローン応用",
+        "courseVariantTags": [
+          "D"
+        ],
+        "grades": [
+          2,
+          3
+        ],
+        "gradeRaw": "2,3",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "CDP"
+        ],
+        "rooms": [
+          "723",
+          "724"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-25098a244125f1fb",
+        "period": 3,
+        "courseId": "timetable-2026-50881526df12",
+        "subjectRaw": "eスポーツ配信２・配信[D]【PCCS】",
+        "subjectName": "eスポーツ配信2・配信[D]",
+        "subjectBaseName": "eスポーツ配信2・配信",
+        "courseVariantTags": [
+          "D"
+        ],
+        "grades": [
+          2,
+          3
+        ],
+        "gradeRaw": "2,3",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "PCCS"
+        ],
+        "rooms": [
+          "オンライン"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-531293fca6e52ca7",
+        "period": 4,
+        "courseId": "timetable-2026-f7c2ca889b8d",
+        "subjectRaw": "キャリアデザイン２【専任】",
+        "subjectName": "キャリアデザイン2",
+        "subjectBaseName": "キャリアデザイン2",
+        "courseVariantTags": [],
+        "grades": [
+          1
+        ],
+        "gradeRaw": "1",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "専任"
+        ],
+        "rooms": [
+          "スカイホール"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-675f0403b361d6fa",
+        "period": 4,
+        "courseId": "timetable-2026-d692aabdeed5",
+        "subjectRaw": "ゲームデザイン３【斉藤】",
+        "subjectName": "ゲームデザイン3",
+        "subjectBaseName": "ゲームデザイン3",
+        "courseVariantTags": [],
+        "grades": [
+          2
+        ],
+        "gradeRaw": "2",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "斉藤"
+        ],
+        "rooms": [
+          "721",
+          "722"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-21adc859023829e2",
+        "period": 4,
+        "courseId": "timetable-2026-2036a945cb1d",
+        "subjectRaw": "デッサン[E]【戸山】",
+        "subjectName": "デッサン[E]",
+        "subjectBaseName": "デッサン",
+        "courseVariantTags": [
+          "E"
+        ],
+        "grades": [
+          3
+        ],
+        "gradeRaw": "3",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "戸山"
+        ],
+        "rooms": [
+          "トレーニングセンター"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-cdf59d3ac07465b6",
+        "period": 4,
+        "courseId": "timetable-2026-6406c4810c4b",
+        "subjectRaw": "情報セキュリティ演習２・[E]【阿部】",
+        "subjectName": "情報セキュリティ演習2・[E]",
+        "subjectBaseName": "情報セキュリティ演習2",
+        "courseVariantTags": [
+          "E"
+        ],
+        "grades": [
+          2,
+          3
+        ],
+        "gradeRaw": "2,3",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "阿部"
+        ],
+        "rooms": [
+          "オンライン"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-aec552d2bf3365b9",
+        "period": 4,
+        "courseId": "timetable-2026-f9f0659630d7",
+        "subjectRaw": "ドローン応用２【CDP】",
+        "subjectName": "ドローン応用2",
+        "subjectBaseName": "ドローン応用2",
+        "courseVariantTags": [],
+        "grades": [
+          2,
+          3
+        ],
+        "gradeRaw": "2,3",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "CDP"
+        ],
+        "rooms": [
+          "アリーナ"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-cf09c24d9fa3ede8",
+        "period": 4,
+        "courseId": "timetable-2026-54dc678abc7b",
+        "subjectRaw": "ドローン応用[D]【CDP】",
+        "subjectName": "ドローン応用[D]",
+        "subjectBaseName": "ドローン応用",
+        "courseVariantTags": [
+          "D"
+        ],
+        "grades": [
+          2,
+          3
+        ],
+        "gradeRaw": "2,3",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "CDP"
+        ],
+        "rooms": [
+          "723",
+          "724"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-5e057ffc4232de4a",
+        "period": 4,
+        "courseId": "timetable-2026-50881526df12",
+        "subjectRaw": "eスポーツ配信２・配信[D]【PCCS】",
+        "subjectName": "eスポーツ配信2・配信[D]",
+        "subjectBaseName": "eスポーツ配信2・配信",
+        "courseVariantTags": [
+          "D"
+        ],
+        "grades": [
+          2,
+          3
+        ],
+        "gradeRaw": "2,3",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "PCCS"
+        ],
+        "rooms": [
+          "オンライン"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      }
+    ],
+    "2026-12-02": [
+      {
+        "entryId": "tt-e38ddc13dff83103",
+        "period": 1,
+        "courseId": "timetable-2026-4373540549f4",
+        "subjectRaw": "CAD/CAM演習１【西川】(隔週)",
+        "subjectName": "CAD/CAM演習1",
+        "subjectBaseName": "CAD/CAM演習1",
+        "courseVariantTags": [],
+        "grades": [
+          1
+        ],
+        "gradeRaw": "1",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "西川"
+        ],
+        "rooms": [
+          "オンライン"
+        ],
+        "kind": "class",
+        "status": "confirmed",
+        "notes": [
+          "隔週"
+        ]
+      },
+      {
+        "entryId": "tt-fb7cf2bc3c714209",
+        "period": 1,
+        "courseId": "kihon",
+        "subjectRaw": "基本情報１【本多】",
+        "subjectName": "基本情報1",
+        "subjectBaseName": "基本情報1",
+        "courseVariantTags": [],
+        "grades": [
+          1
+        ],
+        "gradeRaw": "1",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "本多"
+        ],
+        "rooms": [
+          "721",
+          "722"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-fbcfd703154116ef",
+        "period": 1,
+        "courseId": "timetable-2026-4804deae132e",
+        "subjectRaw": "Blender１【澤井】",
+        "subjectName": "Blender1",
+        "subjectBaseName": "Blender1",
+        "courseVariantTags": [],
+        "grades": [
+          1
+        ],
+        "gradeRaw": "1",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "澤井"
+        ],
+        "rooms": [
+          "オープンホール"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-6d04f74fa3a667d1",
+        "period": 1,
+        "courseId": "timetable-2026-7e1688958f87",
+        "subjectRaw": "進級制作３【専任】",
+        "subjectName": "進級制作3",
+        "subjectBaseName": "進級制作3",
+        "courseVariantTags": [],
+        "grades": [
+          2
+        ],
+        "gradeRaw": "2",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "専任"
+        ],
+        "rooms": [
+          "スカイホール"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-1d223e992e8e9c5c",
+        "period": 2,
+        "courseId": "timetable-2026-4373540549f4",
+        "subjectRaw": "CAD/CAM演習１【西川】(隔週)",
+        "subjectName": "CAD/CAM演習1",
+        "subjectBaseName": "CAD/CAM演習1",
+        "courseVariantTags": [],
+        "grades": [
+          1
+        ],
+        "gradeRaw": "1",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "西川"
+        ],
+        "rooms": [
+          "オンライン"
+        ],
+        "kind": "class",
+        "status": "confirmed",
+        "notes": [
+          "隔週"
+        ]
+      },
+      {
+        "entryId": "tt-b259f1a8f9d695bc",
+        "period": 2,
+        "courseId": "kihon",
+        "subjectRaw": "基本情報１【本多】",
+        "subjectName": "基本情報1",
+        "subjectBaseName": "基本情報1",
+        "courseVariantTags": [],
+        "grades": [
+          1
+        ],
+        "gradeRaw": "1",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "本多"
+        ],
+        "rooms": [
+          "721",
+          "722"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-50a4dc1228d2aa7b",
+        "period": 2,
+        "courseId": "timetable-2026-4804deae132e",
+        "subjectRaw": "Blender１【澤井】",
+        "subjectName": "Blender1",
+        "subjectBaseName": "Blender1",
+        "courseVariantTags": [],
+        "grades": [
+          1
+        ],
+        "gradeRaw": "1",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "澤井"
+        ],
+        "rooms": [
+          "オープンホール"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-c34678239a6e201c",
+        "period": 2,
+        "courseId": "timetable-2026-67b72a4955b2",
+        "subjectRaw": "進級制作４【専任】",
+        "subjectName": "進級制作4",
+        "subjectBaseName": "進級制作4",
+        "courseVariantTags": [],
+        "grades": [
+          2
+        ],
+        "gradeRaw": "2",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "専任"
+        ],
+        "rooms": [
+          "スカイホール"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-f4acc59a7ca7ff37",
+        "period": 3,
+        "courseId": "timetable-2026-ceeea01e84a1",
+        "subjectRaw": "CAD/CAM演習３【西川】",
+        "subjectName": "CAD/CAM演習3",
+        "subjectBaseName": "CAD/CAM演習3",
+        "courseVariantTags": [],
+        "grades": [
+          2
+        ],
+        "gradeRaw": "2",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "西川"
+        ],
+        "rooms": [
+          "オンライン"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-e9c7651358c19f58",
+        "period": 3,
+        "courseId": "timetable-2026-cddd5e2403a4",
+        "subjectRaw": "PHP２【細川聡】",
+        "subjectName": "PHP2",
+        "subjectBaseName": "PHP2",
+        "courseVariantTags": [],
+        "grades": [
+          2
+        ],
+        "gradeRaw": "2",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "細川聡"
+        ],
+        "rooms": [
+          "723",
+          "724"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-cbfd057aa7f1c881",
+        "period": 3,
+        "courseId": "timetable-2026-2dcf151b660b",
+        "subjectRaw": "卒業制作[C]【専任】",
+        "subjectName": "卒業制作[C]",
+        "subjectBaseName": "卒業制作",
+        "courseVariantTags": [
+          "C"
+        ],
+        "grades": [
+          3
+        ],
+        "gradeRaw": "3",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "専任"
+        ],
+        "rooms": [
+          "スカイホール"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-24e7599d75487223",
+        "period": 3,
+        "courseId": null,
+        "subjectRaw": "合同企業説明会",
+        "subjectName": "合同企業説明会",
+        "subjectBaseName": "合同企業説明会",
+        "courseVariantTags": [],
+        "grades": [
+          1,
+          2
+        ],
+        "gradeRaw": "1,2",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [],
+        "rooms": [
+          "カンファレンスセンター"
+        ],
+        "kind": "event",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-2e65e64b42c77077",
+        "period": 4,
+        "courseId": "timetable-2026-ebd96d7058dc",
+        "subjectRaw": "卒業制作[D]【専任】",
+        "subjectName": "卒業制作[D]",
+        "subjectBaseName": "卒業制作",
+        "courseVariantTags": [
+          "D"
+        ],
+        "grades": [
+          3
+        ],
+        "gradeRaw": "3",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "専任"
+        ],
+        "rooms": [
+          "スカイホール"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-b4d4220fbe4afe0e",
+        "period": 4,
+        "courseId": null,
+        "subjectRaw": "合同企業説明会",
+        "subjectName": "合同企業説明会",
+        "subjectBaseName": "合同企業説明会",
+        "courseVariantTags": [],
+        "grades": [
+          1,
+          2
+        ],
+        "gradeRaw": "1,2",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [],
+        "rooms": [
+          "カンファレンスセンター"
+        ],
+        "kind": "event",
+        "status": "confirmed"
+      }
+    ],
+    "2026-12-03": [
+      {
+        "entryId": "tt-91515b379cc092fc",
+        "period": 1,
+        "courseId": "timetable-2026-5fb87623baaa",
+        "subjectRaw": "システム設計【松山】(隔週)",
+        "subjectName": "システム設計",
+        "subjectBaseName": "システム設計",
+        "courseVariantTags": [],
+        "grades": [
+          1
+        ],
+        "gradeRaw": "1",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "松山"
+        ],
+        "rooms": [
+          "オンライン"
+        ],
+        "kind": "class",
+        "status": "confirmed",
+        "notes": [
+          "隔週"
+        ]
+      },
+      {
+        "entryId": "tt-5e714cd5a8d3f118",
+        "period": 1,
+        "courseId": "timetable-2026-5d5fb862fb9d",
+        "subjectRaw": "制御プログラミング基礎【蒲田】",
+        "subjectName": "制御プログラミング基礎",
+        "subjectBaseName": "制御プログラミング基礎",
+        "courseVariantTags": [],
+        "grades": [
+          1
+        ],
+        "gradeRaw": "1",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "蒲田"
+        ],
+        "rooms": [
+          "ロボット実習室"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-4e70a8e03fd200f5",
+        "period": 1,
+        "courseId": "timetable-2026-295c2d4dd092",
+        "subjectRaw": "FPS１・３【辻】",
+        "subjectName": "FPS1・3",
+        "subjectBaseName": "FPS1・3",
+        "courseVariantTags": [],
+        "grades": [
+          1,
+          2
+        ],
+        "gradeRaw": "1,2",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "辻"
+        ],
+        "rooms": [
+          "オンライン"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-605c7670d2d3d01c",
+        "period": 1,
+        "courseId": "timetable-2026-e28dbbe0821c",
+        "subjectRaw": "デザイン制作２・[D]【菊池・深沢】",
+        "subjectName": "デザイン制作2・[D]",
+        "subjectBaseName": "デザイン制作2",
+        "courseVariantTags": [
+          "D"
+        ],
+        "grades": [
+          2,
+          3
+        ],
+        "gradeRaw": "2,3",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "菊池",
+          "深沢"
+        ],
+        "rooms": [
+          "オープンホール"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-18228aef0e738847",
+        "period": 1,
+        "courseId": "drone-advanced-b",
+        "subjectRaw": "ドローン特講[B]【CDP】",
+        "subjectName": "ドローン特講[B]",
+        "subjectBaseName": "ドローン特講",
+        "courseVariantTags": [
+          "B"
+        ],
+        "grades": [
+          3
+        ],
+        "gradeRaw": "3",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "CDP"
+        ],
+        "rooms": [
+          "アリーナ"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-23cba8e3dbcc62d3",
+        "period": 2,
+        "courseId": "timetable-2026-5fb87623baaa",
+        "subjectRaw": "システム設計【松山】(隔週)",
+        "subjectName": "システム設計",
+        "subjectBaseName": "システム設計",
+        "courseVariantTags": [],
+        "grades": [
+          1
+        ],
+        "gradeRaw": "1",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "松山"
+        ],
+        "rooms": [
+          "オンライン"
+        ],
+        "kind": "class",
+        "status": "confirmed",
+        "notes": [
+          "隔週"
+        ]
+      },
+      {
+        "entryId": "tt-8057bea10e341cc8",
+        "period": 2,
+        "courseId": "timetable-2026-5d5fb862fb9d",
+        "subjectRaw": "制御プログラミング基礎【蒲田】",
+        "subjectName": "制御プログラミング基礎",
+        "subjectBaseName": "制御プログラミング基礎",
+        "courseVariantTags": [],
+        "grades": [
+          1
+        ],
+        "gradeRaw": "1",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "蒲田"
+        ],
+        "rooms": [
+          "ロボット実習室"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-0952002b8dea595b",
+        "period": 2,
+        "courseId": "timetable-2026-295c2d4dd092",
+        "subjectRaw": "FPS１・３【辻】",
+        "subjectName": "FPS1・3",
+        "subjectBaseName": "FPS1・3",
+        "courseVariantTags": [],
+        "grades": [
+          1,
+          2
+        ],
+        "gradeRaw": "1,2",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "辻"
+        ],
+        "rooms": [
+          "オンライン"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-35b5a893b5d9d3e3",
+        "period": 2,
+        "courseId": "timetable-2026-e28dbbe0821c",
+        "subjectRaw": "デザイン制作２・[D]【菊池・深沢】",
+        "subjectName": "デザイン制作2・[D]",
+        "subjectBaseName": "デザイン制作2",
+        "courseVariantTags": [
+          "D"
+        ],
+        "grades": [
+          2,
+          3
+        ],
+        "gradeRaw": "2,3",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "菊池",
+          "深沢"
+        ],
+        "rooms": [
+          "オープンホール"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-5813783ddaaf178a",
+        "period": 2,
+        "courseId": "drone-advanced-b",
+        "subjectRaw": "ドローン特講[B]【CDP】",
+        "subjectName": "ドローン特講[B]",
+        "subjectBaseName": "ドローン特講",
+        "courseVariantTags": [
+          "B"
+        ],
+        "grades": [
+          3
+        ],
+        "gradeRaw": "3",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "CDP"
+        ],
+        "rooms": [
+          "アリーナ"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-0c819d461994b9df",
+        "period": 3,
+        "courseId": "timetable-2026-fcca57427505",
+        "subjectRaw": "デザイン基礎【菊池・深沢】",
+        "subjectName": "デザイン基礎",
+        "subjectBaseName": "デザイン基礎",
+        "courseVariantTags": [],
+        "grades": [
+          1
+        ],
+        "gradeRaw": "1",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "菊池",
+          "深沢"
+        ],
+        "rooms": [
+          "オープンホール"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-20494ca62b520d6b",
+        "period": 3,
+        "courseId": "timetable-2026-0cffeffbfd54",
+        "subjectRaw": "セキュリティ応用【齋藤】",
+        "subjectName": "セキュリティ応用",
+        "subjectBaseName": "セキュリティ応用",
+        "courseVariantTags": [],
+        "grades": [
+          2
+        ],
+        "gradeRaw": "2",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "齋藤"
+        ],
+        "rooms": [
+          "723",
+          "724"
+        ],
+        "kind": "class",
+        "status": "confirmed",
+        "notes": [
+          "授業内発表"
+        ]
+      },
+      {
+        "entryId": "tt-e7272a867f6861d7",
+        "period": 3,
+        "courseId": "timetable-2026-2eb042050ba3",
+        "subjectRaw": "C#１・２【蒲田】",
+        "subjectName": "C#1・2",
+        "subjectBaseName": "C#1・2",
+        "courseVariantTags": [],
+        "grades": [
+          1,
+          2
+        ],
+        "gradeRaw": "1,2",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "蒲田"
+        ],
+        "rooms": [
+          "スカイホール"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-6a8b13014103a666",
+        "period": 3,
+        "courseId": "timetable-2026-53fd9515c021",
+        "subjectRaw": "FTG１・３【ビックマンプロジェクト】",
+        "subjectName": "FTG1・3",
+        "subjectBaseName": "FTG1・3",
+        "courseVariantTags": [],
+        "grades": [
+          1,
+          2
+        ],
+        "gradeRaw": "1,2",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "ビックマンプロジェクト"
+        ],
+        "rooms": [
+          "オンライン"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-134c0870fe6a8a9f",
+        "period": 3,
+        "courseId": "timetable-2026-e8a55246e835",
+        "subjectRaw": "WEB制作・WEB制作[D]【長濱】",
+        "subjectName": "WEB制作・WEB制作[D]",
+        "subjectBaseName": "WEB制作・WEB制作",
+        "courseVariantTags": [
+          "D"
+        ],
+        "grades": [
+          2,
+          3
+        ],
+        "gradeRaw": "2,3",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "長濱"
+        ],
+        "rooms": [
+          "733",
+          "734"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-99390c83aad79a73",
+        "period": 4,
+        "courseId": "timetable-2026-fcca57427505",
+        "subjectRaw": "デザイン基礎【菊池・深沢】",
+        "subjectName": "デザイン基礎",
+        "subjectBaseName": "デザイン基礎",
+        "courseVariantTags": [],
+        "grades": [
+          1
+        ],
+        "gradeRaw": "1",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "菊池",
+          "深沢"
+        ],
+        "rooms": [
+          "オープンホール"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-65315ff7b3eae59a",
+        "period": 4,
+        "courseId": "timetable-2026-0cffeffbfd54",
+        "subjectRaw": "セキュリティ応用【齋藤】",
+        "subjectName": "セキュリティ応用",
+        "subjectBaseName": "セキュリティ応用",
+        "courseVariantTags": [],
+        "grades": [
+          2
+        ],
+        "gradeRaw": "2",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "齋藤"
+        ],
+        "rooms": [
+          "723",
+          "724"
+        ],
+        "kind": "class",
+        "status": "confirmed",
+        "notes": [
+          "授業内発表"
+        ]
+      },
+      {
+        "entryId": "tt-d40229b682a4c868",
+        "period": 4,
+        "courseId": "timetable-2026-2eb042050ba3",
+        "subjectRaw": "C#１・２【蒲田】",
+        "subjectName": "C#1・2",
+        "subjectBaseName": "C#1・2",
+        "courseVariantTags": [],
+        "grades": [
+          1,
+          2
+        ],
+        "gradeRaw": "1,2",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "蒲田"
+        ],
+        "rooms": [
+          "スカイホール"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-208e7cd64ec0d02e",
+        "period": 4,
+        "courseId": "timetable-2026-53fd9515c021",
+        "subjectRaw": "FTG１・３【ビックマンプロジェクト】",
+        "subjectName": "FTG1・3",
+        "subjectBaseName": "FTG1・3",
+        "courseVariantTags": [],
+        "grades": [
+          1,
+          2
+        ],
+        "gradeRaw": "1,2",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "ビックマンプロジェクト"
+        ],
+        "rooms": [
+          "オンライン"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-23ee4368b287a052",
+        "period": 4,
+        "courseId": "timetable-2026-e8a55246e835",
+        "subjectRaw": "WEB制作・WEB制作[D]【長濱】",
+        "subjectName": "WEB制作・WEB制作[D]",
+        "subjectBaseName": "WEB制作・WEB制作",
+        "courseVariantTags": [
+          "D"
+        ],
+        "grades": [
+          2,
+          3
+        ],
+        "gradeRaw": "2,3",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "長濱"
+        ],
+        "rooms": [
+          "733",
+          "734"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      }
+    ],
+    "2026-12-04": [
+      {
+        "entryId": "tt-a67fc9930fc0aa05",
+        "period": 1,
+        "courseId": "timetable-2026-4b4ce71430a5",
+        "subjectRaw": "Python３【成田】",
+        "subjectName": "Python3",
+        "subjectBaseName": "Python3",
+        "courseVariantTags": [],
+        "grades": [
+          2
+        ],
+        "gradeRaw": "2",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "成田"
+        ],
+        "rooms": [
+          "オンライン"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-1d25801d456b55da",
+        "period": 1,
+        "courseId": "timetable-2026-21c357ea47a7",
+        "subjectRaw": "ポートフォリオ【深沢】",
+        "subjectName": "ポートフォリオ",
+        "subjectBaseName": "ポートフォリオ",
+        "courseVariantTags": [],
+        "grades": [
+          2
+        ],
+        "gradeRaw": "2",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "深沢"
+        ],
+        "rooms": [
+          "オープンホール"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-ec81712fd2eb40d6",
+        "period": 1,
+        "courseId": "timetable-2026-bc8edc188d2b",
+        "subjectRaw": "撮影基礎１・３【松田】",
+        "subjectName": "撮影基礎1・3",
+        "subjectBaseName": "撮影基礎1・3",
+        "courseVariantTags": [],
+        "grades": [
+          1,
+          2
+        ],
+        "gradeRaw": "1,2",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "松田"
+        ],
+        "rooms": [
+          "723",
+          "724"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-30753760c704f685",
+        "period": 2,
+        "courseId": "timetable-2026-a7056a455639",
+        "subjectRaw": "SQL【細川聡】",
+        "subjectName": "SQL",
+        "subjectBaseName": "SQL",
+        "courseVariantTags": [],
+        "grades": [
+          1
+        ],
+        "gradeRaw": "1",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "細川聡"
+        ],
+        "rooms": [
+          "733",
+          "734"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-e2ada4159777cde8",
+        "period": 2,
+        "courseId": "timetable-2026-4b4ce71430a5",
+        "subjectRaw": "Python３【成田】",
+        "subjectName": "Python3",
+        "subjectBaseName": "Python3",
+        "courseVariantTags": [],
+        "grades": [
+          2
+        ],
+        "gradeRaw": "2",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "成田"
+        ],
+        "rooms": [
+          "オンライン"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-998bcb414bb30fe3",
+        "period": 2,
+        "courseId": "timetable-2026-21c357ea47a7",
+        "subjectRaw": "ポートフォリオ【深沢】",
+        "subjectName": "ポートフォリオ",
+        "subjectBaseName": "ポートフォリオ",
+        "courseVariantTags": [],
+        "grades": [
+          2
+        ],
+        "gradeRaw": "2",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "深沢"
+        ],
+        "rooms": [
+          "オープンホール"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-de7946a8e967b662",
+        "period": 2,
+        "courseId": "timetable-2026-bc8edc188d2b",
+        "subjectRaw": "撮影基礎１・３【松田】",
+        "subjectName": "撮影基礎1・3",
+        "subjectBaseName": "撮影基礎1・3",
+        "courseVariantTags": [],
+        "grades": [
+          1,
+          2
+        ],
+        "gradeRaw": "1,2",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "松田"
+        ],
+        "rooms": [
+          "723",
+          "724"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-d1f57e4bc9800dd0",
+        "period": 3,
+        "courseId": "timetable-2026-4828e60247c1",
+        "subjectRaw": "Linux【細川聡】",
+        "subjectName": "Linux",
+        "subjectBaseName": "Linux",
+        "courseVariantTags": [],
+        "grades": [
+          1
+        ],
+        "gradeRaw": "1",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "細川聡"
+        ],
+        "rooms": [
+          "733",
+          "734"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-3d8b3a0987d32cbc",
+        "period": 3,
+        "courseId": "timetable-2026-44ed82f6a5bc",
+        "subjectRaw": "Blender３【大澤】",
+        "subjectName": "Blender3",
+        "subjectBaseName": "Blender3",
+        "courseVariantTags": [],
+        "grades": [
+          2
+        ],
+        "gradeRaw": "2",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "大澤"
+        ],
+        "rooms": [
+          "オープンホール"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-9ad5832f2c31225a",
+        "period": 3,
+        "courseId": "timetable-2026-b12291256456",
+        "subjectRaw": "Illustrator１・３【深沢】",
+        "subjectName": "Illustrator1・3",
+        "subjectBaseName": "Illustrator1・3",
+        "courseVariantTags": [],
+        "grades": [
+          1,
+          2
+        ],
+        "gradeRaw": "1,2",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "深沢"
+        ],
+        "rooms": [
+          "クリエイティブ2"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-f01422e6d3ee0125",
+        "period": 3,
+        "courseId": "timetable-2026-7594684688b4",
+        "subjectRaw": "システム開発２・[D]【成田】",
+        "subjectName": "システム開発2・[D]",
+        "subjectBaseName": "システム開発2",
+        "courseVariantTags": [
+          "D"
+        ],
+        "grades": [
+          2,
+          3
+        ],
+        "gradeRaw": "2,3",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "成田"
+        ],
+        "rooms": [
+          "オンライン"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-ec89d80eafa14655",
+        "period": 4,
+        "courseId": "timetable-2026-e68b4d4ff9a9",
+        "subjectRaw": "ネットワークシステム【細川聡】",
+        "subjectName": "ネットワークシステム",
+        "subjectBaseName": "ネットワークシステム",
+        "courseVariantTags": [],
+        "grades": [
+          1
+        ],
+        "gradeRaw": "1",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "細川聡"
+        ],
+        "rooms": [
+          "733",
+          "734"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-df555c0ed978992b",
+        "period": 4,
+        "courseId": "timetable-2026-44ed82f6a5bc",
+        "subjectRaw": "Blender３【大澤】",
+        "subjectName": "Blender3",
+        "subjectBaseName": "Blender3",
+        "courseVariantTags": [],
+        "grades": [
+          2
+        ],
+        "gradeRaw": "2",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "大澤"
+        ],
+        "rooms": [
+          "オープンホール"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-644cffadcb34df24",
+        "period": 4,
+        "courseId": "timetable-2026-b12291256456",
+        "subjectRaw": "Illustrator１・３【深沢】",
+        "subjectName": "Illustrator1・3",
+        "subjectBaseName": "Illustrator1・3",
+        "courseVariantTags": [],
+        "grades": [
+          1,
+          2
+        ],
+        "gradeRaw": "1,2",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "深沢"
+        ],
+        "rooms": [
+          "クリエイティブ2"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      },
+      {
+        "entryId": "tt-22d9f28f7f3264ec",
+        "period": 4,
+        "courseId": "timetable-2026-7594684688b4",
+        "subjectRaw": "システム開発２・[D]【成田】",
+        "subjectName": "システム開発2・[D]",
+        "subjectBaseName": "システム開発2",
+        "courseVariantTags": [
+          "D"
+        ],
+        "grades": [
+          2,
+          3
+        ],
+        "gradeRaw": "2,3",
+        "groupTags": [],
+        "homeroomIds": null,
+        "instructors": [
+          "成田"
+        ],
+        "rooms": [
+          "オンライン"
+        ],
+        "kind": "class",
+        "status": "confirmed"
+      }
+    ],
+    "2026-12-05": [],
+    "2026-12-06": []
+  },
+  "dayNotes": {
+    "2026-12-02": [
+      "進級制作(ロボット分野)　二瓶さん来校"
+    ],
+    "2026-12-03": [
+      "セキュリティ応用発表(授業内)"
+    ]
+  }
+}

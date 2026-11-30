@@ -198,10 +198,10 @@ parser は `試験:`、休暇系 keyword、行事系 keyword を限定的に認�
 - Desktopは週間グリッドと個人時間割を並べ、Mobileは曜日・時限の切替と拡大できる週間プレビューを使う。初期絞り込みには本人の学年を使い、他学年の表示に切り替えても履修対象外の授業は選べない。必修・選択済み・時間競合は色だけでなくlock-keyhole、check-circle、calendar-xでも識別できる。
 - conflictは選択前から制約状態を示し、押すと相手courseと曜日・時限を説明する。競合元がmanual selectionだけの場合は、明示確認後に全競合元の解除とcandidate選択を一括で行える。変更される時限と空く時限を表示する。選択・解除・入れ替え・リセットは一操作ずつUndoでき、リセット時も必修は維持する。required conflictでは入れ替えを提案せず、required-requiredは自動解決せず学校側data errorとして示す。
 - STEP 1〜3の変更は編集中のdraftとして保持し、STEP 4の明示確定時だけ既存profile keyへ保存する。キャンセルや保存失敗では保存済みprofileを変更しない。
-- 履修選択の編集中draftは通常版とデモ版で分けて`sessionStorage`へ保存する。同じタブで画面を移動した場合や再読み込みした場合に、同じ年度・学期の編集を復元できる。確定保存と明示的な破棄でdraftを消去する。学年・所属組を変更した場合は新しい組み合わせの候補を作り、別学期のdraftを引き継がない。
+- 履修選択の編集中draftは正式用と発表用で分けて`sessionStorage`へ保存する。同じタブで画面を移動した場合や再読み込みした場合に、同じ年度・学期の編集を復元できる。確定保存と明示的な破棄でdraftを消去する。学年・所属組を変更した場合は新しい組み合わせの候補を作り、別学期のdraftを引き継がない。
 - current termが`unresolved`の場合は旧履修を適用せず、仮の学期境界を入力させない。設定完了を制限して理由を表示し、学校全体表示は利用可能にする。
 - stale manual course IDは保存profileから自動削除・置換せず、件数を表示する。`homeroomIds: null`等は本人向けentryやslotへ採用せず、未確認として示す。
-- 開発・検証用Pagesの初期modeと `?demo=1` は架空の `data/demo/` だけを読み、同じ4段階UI・履修・競合・入れ替え・保存logicを使う。`?demo=0` は通常modeとする。保存keyは `classview.demo.personalTimetable.profile` とし、通常版の `classview.personalTimetable.profile` から分離する。デモの明示 `termPeriods` はfixtureの検証用であり、学校の正式学期境界を示さない。学生向け正式公開時は初期modeを明示的に通常へ戻す。
+- `redesign/v2` の中間発表に限り、正式な学期・所属組が両方未設定でPDF由来の時間割と候補の版が一致するとき、対象学年だけで選択できる。所属組・必修を判定せず、競合は資料上で開講日と時限が重なる場合に示す。正式用・発表用・旧デモの保存を相互に読み込まない。正式な設定が投入された後は通常の所属組・期間判定を使用する。
 
 ### Profile and enrollment period — Project rule
 

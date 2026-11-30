@@ -79,6 +79,7 @@
     gradeFilter = personal.ALL_FILTER,
     categoryFilter = personal.ALL_FILTER,
     dataVersion = { site: null, timetable: null },
+    compareDates = false,
   } = {}) => {
     const period = personal.periodContextForDate(dateKey, manifest);
     const profile = usableProfile(profileLoad) ? profileLoad.profile : null;
@@ -95,6 +96,7 @@
       filteredCourseIds: [],
       courses: Array.isArray(courses) ? courses : [],
       dataVersion,
+      compareDates,
     };
     if (!profile) return base;
     if (!period.valid) return { ...base, reason: "term-unresolved" };
@@ -119,6 +121,7 @@
       entries: periodEntries,
       enrollment,
       profile,
+      compareDates,
     });
     const filtered = personal.filterCandidateCourses({
       courses,
@@ -221,6 +224,7 @@
       entries: model.periodEntries,
       enrollment: nextEnrollment,
       profile: nextProfileResult.profile,
+      compareDates: model.compareDates,
     });
     const remaining = nextConflicts.enrollmentConflicts.filter(
       (conflict) => conflict.left.courseId === courseId || conflict.right.courseId === courseId,

@@ -45,8 +45,8 @@ assert.doesNotMatch(courseListSource, /element\("a", "course-card__link"/);
 assert.doesNotMatch(courseListSource, /"詳細を見る"\)/);
 
 // 詳細ページの「授業一覧へ戻る」も移行先を参照する。
-assert.match(courseDetailSource, /const courseListUrl = returnUrl \|\| `courses\.html/);
-assert.match(courseDetailSource, /\.\/data\/demo\/courses\.json/);
+assert.match(courseDetailSource, /const courseListUrl = returnUrl \|\| "courses\.html"/);
+assert.doesNotMatch(courseDetailSource, /\.\/data\/demo\//);
 assert.match(courseDetailSource, /履修選択へ戻る/);
 assert.match(courseDetailSource, /dataset\.courseReturn/);
 

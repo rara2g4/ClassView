@@ -215,6 +215,7 @@
         entries: state.context.entries,
         profileLoad: { status: "ready", profile: created.profile },
         dataVersion: state.context.dataVersion,
+        compareDates: state.context.presentation,
       });
       return state.model.active;
     };
@@ -339,6 +340,10 @@
           state.draftProfile = null;
           state.model = null;
           state.message = "";
+          if (state.context.presentation) {
+            state.homeroomId = state.context.manifest.homerooms.find((item) => item.grade === grade).id;
+            syncDraftIdentity();
+          }
           render();
         },
       ));
@@ -576,6 +581,7 @@
       const grades = entry.grades?.filter(Number.isInteger) || [];
       if (grades.length) details.push(`${grades.join("・")}年`);
       if (course.category) details.push(course.category);
+      if (entry.notes?.length) details.push(...entry.notes);
       const occupied = slotsForCourse(courseId);
       if (occupied.length > 1) details.push(`${occupied.length}コマ`);
       const metadata = element("span", "personal-wizard-card__details");
@@ -685,17 +691,19 @@
     };
 
     const canContinue = () => {
-      if (state.step === 1) return Boolean(state.grade);
+      if (state.step === 1) return Boolean(state.grade && (!state.context.presentation || state.model?.active));
       if (state.step === 2) return Boolean(state.homeroomId && state.periodContext.valid && state.model?.active);
       if (state.step === 3) return Boolean(state.model?.active && !state.model.conflicts.enrollmentConflicts.length);
       return false;
     };
 
     const render = () => {
+      dialog.querySelector("#presentation-grade-note").hidden = !state.context.presentation;
       renderIdentity();
       dom.steps.forEach((section) => { section.hidden = Number(section.dataset.personalStep) !== state.step; });
       dom.progress.forEach((item) => {
         const step = Number(item.dataset.personalProgress);
+        item.hidden = state.context.presentation && step === 2;
         item.classList.toggle("is-current", step === state.step);
         item.classList.toggle("is-complete", step < state.step);
         item.setAttribute("aria-current", step === state.step ? "step" : "false");
@@ -763,13 +771,13 @@
     };
 
     dom.back.addEventListener("click", () => {
-      state.step = Math.max(1, state.step - 1);
+      state.step = state.context.presentation && state.step === 3 ? 1 : Math.max(1, state.step - 1);
       state.message = "";
       render();
     });
     dom.next.addEventListener("click", () => {
       if (!canContinue()) return;
-      state.step = Math.min(4, state.step + 1);
+      state.step = state.context.presentation && state.step === 1 ? 3 : Math.min(4, state.step + 1);
       state.message = "";
       state.notice = false;
       render();

@@ -34,7 +34,7 @@
 - non-class entry visibility、`grades` と正式10 categoryのcandidate filter
 - profile未設定、破損・schemaVersion欠落/型不正、validな未対応future schema version、storage利用不能/read/write failureの状態分離
 - production pageのdata loading、profile setup、個人/学校全体切替、4段階wizardへ接続済み。STEP 3はPCの週間グリッドとスマートフォンの曜日・時限切替を持ち、絞り込み、同一授業の強調表示、個人時間割プレビュー、影響時限付きの一括入れ替え、Undo・リセットに対応
-- STEP 3の授業名から既存`course.html`へ移動できる。通常版・デモ版を分離した`sessionStorage`の下書きから、再読み込み後や同じタブで編集を再開するときにもSTEP、identity、選択内容、曜日・時限、絞り込み、Undo履歴、scroll位置を復元する。確定前のprofileは変更しない
+- 授業選択の授業名から既存`course.html`へ移動できる。正式用・発表用を分離した`sessionStorage`の下書きから、再読み込み後や同じタブで編集を再開するときにもSTEP、identity、選択内容、曜日・時限、絞り込み、Undo履歴、scroll位置を復元する。確定前のprofileは変更しない
 
 ### Course and syllabus management
 
@@ -95,10 +95,17 @@
 - `totalHours` は現行シラバスで「実時間としての合計 n 時間」と扱う Temporary interpretation が人間レビュー済み。来年度以降の形式変更可能性があるため、Schema の `provisional: true` は維持する。
 - public feedback summary は生成・publish できるが、public site で読み込んで表示する JavaScript は未実装。
 - works pipeline は実装済みだが、現在 tracked の 8 件はすべて架空の表示確認 sample。実在の学生作品運用へは未移行。
-- public timetable は 2025-04 の 5 日分だけ。annual parser は実装済みだが、現 Excel 全年範囲には blocking が残る。
+- 発表ブランチの閲覧用時間割はPDFの1週分。Excelの年間取り込みには従来の確認作業が残る。
 - keyword classification の human-confirmation 方針は Project rule として決定済みだが、現行 parser は「説明会」「休暇」等の一部 keyword から `event` / `holiday` 等を直接確定し、専用確認 gate なしで保存可能な場合がある。
 - 個人時間割のdomain/storage Phase 1、前提public contract、B案4段階UIのproduction data loading接続を実装済み。現在の正式term境界日は未設定のため、学校全体表示を維持しつつ個人設定の完了を制限する。
-- 開発・検証用Pagesはデモを初期modeとし、`?demo=1` でも明示起動できる。`data/demo/` の架空fixtureと専用localStorage keyを使い、正式term情報を待たずに同じproduction UI/domain flowをレビューできる。現在は116科目を収録し、1〜3年・各2所属組で25科目以上の選択候補、複数時限、競合と入れ替えを検証できる。`?demo=0` の通常版dataとprofileは変更しない。学生向け正式公開へ移行する際は初期デモflagを解除する必要がある。
+- 中間発表の履修候補はPDFに掲載された実枠から作成し、学年を使った手動選択を実演できる。架空データの切替は廃止した。
+
+### 2026年12月の中間発表用データ
+
+- 提供PDFの2ページ目から、11月30日〜12月6日の授業101枠、12月2日3・4限の合同企業説明会、時限外の備考を転記した。時限のない備考は日付単位で保存した。土・日は資料に空欄として記載されている。
+- 全9ページ（11月23日〜翌年1月24日）から、同じ曜日・時限で複数週に現れた枠と「隔週」と明記された枠を履修候補に採用した。63科目・494枠。12月14日のセキュリティ応用の課外授業、卒業制作の発表に伴う枠、通常枠を確認できない単発枠は候補から除外した。通常枠を確認できなかったキャリアデザイン4は検索用の基本情報のみ登録した。
+- 基本情報1は年度、対象学年、担当姓が一致する既存シラバス `kihon` に対応づけた。同名の `kihon2` も保持した。ドローン特講[B]は既存の明示マッピングを使用した。異なる番号や複合表記は別授業として基本情報のみ追加した。
+- PDFの掲載範囲は発表用の選択可能範囲とし、正式な学期境界や所属組は空のままにした。履修候補データの版が時間割と一致する場合だけ発表用の設定を使う。旧デモおよび正式用のプロフィールは引き継がない。
 
 ## Planned / known next steps
 
@@ -126,17 +133,17 @@ Human UX review 用 prototype は production の Current implementation では�
 
 | Item | Current value |
 | --- | --- |
-| `data/courses.json` | 57 courses |
+| `data/courses.json` | 119 courses（既存57件、PDF由来の基本情報62件） |
 | `data/archived-courses.json` | 0 courses |
 | Course fields present in data | 21 Schema fields（optional は course ごとに異なる） |
 | Current course measurement values | `credits` 0 courses / `totalHours` 0 courses（開発用仮値は除去済み） |
 | Course/works academicYear format | non-null値はすべて4桁 ASCII 数字。Schema適合 |
 | `data/course-works.json` | 8 fictional samples / 7 courses |
 | `data/course-feedback-summary.json` | 不存在 |
-| Timetable manifest | academic year `2025`, `termPeriods: []`、homerooms 2、month `2025-04` |
-| Public timetable range | 2025-04-21〜2025-04-25、5 日、84 entries |
-| Public timetable kinds | `class` 83、`special` 1 |
-| Public homeroom scope | all 66、explicit 14、unresolved 4 |
+| Timetable manifest | academic year `2026`、正式期間・所属組は未設定、`2026-11` と `2026-12` |
+| Public timetable range | 2026-11-30〜2026-12-06、7日、103枠 |
+| Public timetable kinds | `class` 101、`event` 2 |
+| Public homeroom scope | 全枠未確認 |
 | Default timetable mapping | subjects 45、items 1、canonical groups 4、group mappings 4、homerooms 2 |
 
 course title には `[A]`〜`[D]` を含むものがあるが、course Schema に独立 variant field はない。public timetable は variant を `courseVariantTags`、group を `groupTags` に分離する。
@@ -221,7 +228,7 @@ Current executable artifact:
 ## Known limitations
 
 - annual timetable save は 14 blocking の人間 review が必要。
-- public timetable data は 2025-04-21〜25 に限定される。
+- 発表ブランチの閲覧用時間割は2026年11月30日〜12月6日の1週に限定される。
 - 現在のmanifestは正式な前期・後期境界日が未入力で `termPeriods: []` のため、日付からtermを解決すると `unresolved` になる。
 - 個人時間割UIはclient-side/localStorageのみで、認証・account同期・server-side personalizationはない。
 - public feedback summary の consumer がない。

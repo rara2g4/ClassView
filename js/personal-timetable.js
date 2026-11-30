@@ -661,6 +661,7 @@
     enrollment = {},
     candidateCourseIds,
     profile,
+    compareDates = false,
   } = {}) => {
     const effectiveIds = unique(
       Array.isArray(enrollment.effectiveCourseIds) ? enrollment.effectiveCourseIds : [],
@@ -696,6 +697,28 @@
     );
     const scopedEntries = scopeEntriesForProfile(entries, profile);
     const slotsByCourse = courseSlots(scopedEntries.applicableEntries);
+    const datesByCourse = new Map();
+    if (compareDates) {
+      for (const entry of scopedEntries.applicableEntries) {
+        const slot = slotFromEntry(entry);
+        if (entry.kind !== "class" || !slot || !parseDateKey(entry.dateKey)) continue;
+        if (!datesByCourse.has(entry.courseId)) datesByCourse.set(entry.courseId, new Set());
+        datesByCourse.get(entry.courseId).add(`${entry.dateKey}:${slot.period}`);
+      }
+    }
+    const overlappingSlots = (leftId, rightId) => {
+      const left = slotsByCourse.get(leftId) || [];
+      const right = slotsByCourse.get(rightId) || [];
+      if (!compareDates) return intersectSlots(left, right);
+      const rightDates = datesByCourse.get(rightId) || new Set();
+      const overlapping = new Set();
+      for (const key of datesByCourse.get(leftId) || []) {
+        if (!rightDates.has(key)) continue;
+        const [date, period] = key.split(":");
+        overlapping.add(`${parseDateKey(date).weekday}:${period}`);
+      }
+      return left.filter((slot) => overlapping.has(slotKey(slot)));
+    };
     const eligibleIds = new Set(scopedEntries.applicableEntries
       .filter((entry) => entry.kind === "class" && slotFromEntry(entry))
       .map((entry) => entry.courseId));
@@ -714,10 +737,7 @@
     const enrollmentConflicts = [];
     effectiveIds.forEach((leftId, index) => {
       effectiveIds.slice(index + 1).forEach((rightId) => {
-        const slots = intersectSlots(
-          slotsByCourse.get(leftId) || [],
-          slotsByCourse.get(rightId) || [],
-        );
+        const slots = overlappingSlots(leftId, rightId);
         if (!slots.length) return;
         const left = detailsFor(leftId);
         const right = detailsFor(rightId);
@@ -741,10 +761,7 @@
         return { courseId, eligible, selected: true, selectable: eligible, conflicts: [] };
       }
       const conflicts = effectiveIds.flatMap((selectedId) => {
-        const slots = intersectSlots(
-          slotsByCourse.get(courseId) || [],
-          slotsByCourse.get(selectedId) || [],
-        );
+        const slots = overlappingSlots(courseId, selectedId);
         return slots.length ? [{ ...detailsFor(selectedId), slots }] : [];
       });
       return {

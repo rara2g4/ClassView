@@ -5,8 +5,7 @@
   // リポジトリ名付きURL（/ClassView/）でも正しい場所を参照します。
   const initialParams = new URLSearchParams(location.search);
   const layout = globalThis.ClassViewLayout;
-  const demoMode = layout.demoMode;
-  const COURSES_DATA_URL = new URL(demoMode ? "./data/demo/courses.json" : "./data/courses.json", document.baseURI);
+  const COURSES_DATA_URL = new URL("./data/courses.json", document.baseURI);
   const listRoot = document.querySelector("#course-list");
   const resultCount = document.querySelector("#result-count");
   const keywordInput = document.querySelector("#keyword");
@@ -77,7 +76,6 @@
 
   const courseDetailUrl = (courseId) => {
     const url = new URL(`course.html?id=${encodeURIComponent(courseId)}`, document.baseURI);
-    url.searchParams.set("demo", demoMode ? "1" : "0");
     url.searchParams.set("from", "catalog");
     url.searchParams.set("return", `${location.pathname}${location.search}`);
     return url.href;

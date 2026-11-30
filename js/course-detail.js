@@ -3,17 +3,16 @@
 
   const searchParams = new URLSearchParams(window.location.search);
   const site = globalThis.ClassViewLayout;
-  const demoMode = site.demoMode;
   // 現在のHTMLファイルを基準に解決するため、GitHub Pagesの
   // リポジトリ名付きURL（/ClassView/）でも正しい場所を参照します。
   const COURSES_DATA_URL = new URL(
-    demoMode ? "./data/demo/courses.json" : "./data/courses.json",
+    "./data/courses.json",
     document.baseURI,
   );
   const root = document.querySelector("#course");
   const returnSource = searchParams.get("from");
   const returnUrl = site.returnPage(returnSource)?.href;
-  const courseListUrl = returnUrl || `courses.html?demo=${demoMode ? "1" : "0"}`;
+  const courseListUrl = returnUrl || "courses.html";
   const returnLabel = returnUrl && returnSource === "personal" ? "履修選択へ戻る" :
     returnUrl && returnSource === "timetable" ? "時間割に戻る" : "授業一覧へ戻る";
 
@@ -29,7 +28,6 @@
 
   const createCourseHeader = (course) => {
     const header = element("header", "course-header");
-    if (demoMode) header.append(element("p", "course-demo-label", "デモデータ"));
     header.append(element("h1", "", course.title || "授業詳細"));
     const metadata = [course.category, course.classStyle].filter(hasText);
     if (metadata.length) header.append(element("p", "cv-detail-meta", metadata.join("　・　")));
@@ -75,7 +73,7 @@
   const textList = (values) => (Array.isArray(values) ? values.filter(hasText) : []);
 
   const readTimetableFacts = async (courseId) => {
-    const directory = new URL(demoMode ? "./data/demo/timetable/" : "./data/timetable/", document.baseURI);
+    const directory = new URL("./data/timetable/", document.baseURI);
     const read = async (name, version) => {
       const url = new URL(name, directory);
       if (version) url.searchParams.set("v", version);
@@ -111,9 +109,27 @@
         });
       }
     }
+    let presentationRows = false;
+    if (!rows.length && manifest.academicYear === "2026" && !manifest.termPeriods?.length &&
+      ((requested && returnSource === "personal") || (!requested && courseId.startsWith("timetable-2026-")))) {
+      try {
+        const source = await read("../presentation-enrollment.json");
+        if (source.timetableVersion === manifest.version) {
+          for (const [key, entries] of Object.entries(source.days)) {
+            if (requested && key !== dateKey(requested)) continue;
+            for (const entry of entries) {
+              if (entry.courseId === courseId && (!requestedEntry || entry.entryId === requestedEntry)) {
+                rows.push({ key, entry });
+              }
+            }
+          }
+          presentationRows = rows.length > 0;
+        }
+      } catch { /* The current-week information and syllabus can still be shown. */ }
+    }
     return { rows: rows.sort((a, b) => a.key.localeCompare(b.key) || a.entry.period - b.entry.period),
       homerooms, failed: outcomes.some(({ status }) => status === "rejected"),
-      label: requested ? formatDate.format(requested)
+      label: presentationRows ? "PDF掲載の履修候補（発表用）" : requested ? formatDate.format(requested)
         : monday ? `${formatDate.format(monday)}からの1週間`
           : start ? `${start.replace("-", "年")}月の登録分` : "" };
   };
@@ -145,6 +161,7 @@
         ["教室", textList(entry.rooms).join("・")],
         ["対象", [...new Set(audience)].join(" / ")],
         ["担当", textList(entry.instructors).join("・")],
+        ["補足", textList(entry.notes).join("・")],
       ]) {
         if (value) list.append(createFact(label, value));
       }
@@ -341,7 +358,6 @@
   };
 
   const createFeedbackSection = (course) => {
-    if (demoMode) return null;
     const feedback = globalThis.ClassViewFeedback;
     if (!feedback?.config?.enabled) return null;
 
@@ -494,6 +510,5 @@
     }
   };
 
-  document.body.classList.toggle("is-demo-mode", demoMode);
   loadCourse();
 })();
