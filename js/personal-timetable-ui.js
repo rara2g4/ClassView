@@ -15,7 +15,7 @@
   const usableProfile = (profileLoad) =>
     Boolean(profileLoad && READY_PROFILE_STATES.has(profileLoad.status) && profileLoad.profile);
 
-  const initialDisplayMode = (profileLoad) => usableProfile(profileLoad) ? "personal" : "school";
+  const initialDisplayMode = (scope) => scope === "school" ? "school" : "personal";
 
   const courseTypePresentation = (courseType) => {
     if (courseType === "必修") return { code: "必", label: "必修", kind: "required" };

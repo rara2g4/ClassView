@@ -44,7 +44,7 @@
 
   const schedulePages = ["index.html", "timetable.html", "./"];
   const scheduleStateKey = "classview.navigation.schedule";
-  const personalViewKey = "classview.navigation.schedule.personalView";
+  const personalViewKey = "classview.navigation.schedule.personalView.v2";
 
   function readTab(key) {
     try { return JSON.parse(sessionStorage.getItem(key)); }
@@ -76,7 +76,8 @@
   }
 
   function savedPersonalView() {
-    return readTab(personalViewKey) === "week" ? "week" : "day";
+    const saved = readTab(personalViewKey);
+    return saved === "day" || saved === "week" ? saved : null;
   }
 
   function scheduleUrl(scope) {
@@ -87,7 +88,8 @@
     url.searchParams.delete("resumePersonal");
     if (scope === "school") url.searchParams.set("view", "week");
     if (scope === "personal" && url.searchParams.get("scope") !== "personal") {
-      if (savedPersonalView() === "week") url.searchParams.set("view", "week");
+      const view = savedPersonalView();
+      if (view) url.searchParams.set("view", view);
       else url.searchParams.delete("view");
     }
     if (scope) url.searchParams.set("scope", scope);

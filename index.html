@@ -10,11 +10,11 @@
     <script src="js/display-preferences.js?v=2"></script>
     <link
       rel="stylesheet"
-      href="css/style.css?v=20261130T1653331873964Z"
+      href="css/style.css?v=20261201T1047054901957Z"
       data-site-stylesheet
       data-site-href="css/style.css"
     >
-    <link rel="stylesheet" href="css/redesign.css?v=20261130T1653331873964Z" data-site-stylesheet data-site-href="css/redesign.css">
+    <link rel="stylesheet" href="css/redesign.css?v=20261201T1047054901957Z" data-site-stylesheet data-site-href="css/redesign.css">
     <script src="js/site-loader.js?v=3" defer></script>
     <script data-site-src="js/site-layout.js"></script>
     <script data-site-src="js/personal-timetable.js"></script>
@@ -43,8 +43,8 @@
       <section class="personal-timetable-controls" aria-label="個人時間割">
         <div class="personal-timetable-controls__actions">
           <div class="personal-mode-switch" role="group" aria-label="時間割の対象">
-            <button id="personal-mode-button" type="button" aria-pressed="false">自分の時間割</button>
-            <button id="school-mode-button" type="button" aria-pressed="true">学校全体</button>
+            <button id="personal-mode-button" type="button" aria-pressed="true">自分の時間割</button>
+            <button id="school-mode-button" type="button" aria-pressed="false">学校全体</button>
           </div>
           <button id="personal-settings-button" class="personal-settings-button" type="button">自分の時間割を設定</button>
         </div>
@@ -64,7 +64,7 @@
         </div>
         <div class="timetable-date-navigation" role="group" aria-label="表示する日付の移動">
           <button id="previous-date-button" class="timetable-navigation-button" type="button">← 前の週</button>
-          <button id="today-button" class="timetable-navigation-button" type="button">今日</button>
+          <button id="today-button" class="timetable-navigation-button" type="button">今週</button>
           <button id="next-date-button" class="timetable-navigation-button" type="button">次の週 →</button>
         </div>
       </section>
@@ -88,7 +88,7 @@
           </div>
           <div class="calendar-weekdays" aria-hidden="true"><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span><span>日</span></div>
           <div class="calendar-days" role="group" aria-labelledby="calendar-month"></div>
-          <footer class="calendar-footer"><span>● 時間割あり</span><button type="button" data-calendar-today>今日へ</button></footer>
+          <footer class="calendar-footer"><span>● 時間割あり</span><button type="button" data-calendar-today>今週へ</button></footer>
         </dialog>
         <div id="timetable-content" class="timetable-content" aria-live="polite" aria-busy="true">
           <p class="loading">時間割を読み込んでいます…</p>

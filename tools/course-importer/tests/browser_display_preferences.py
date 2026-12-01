@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from datetime import datetime, timezone
 from itertools import product
 from pathlib import Path
 
@@ -11,7 +12,7 @@ PROFILE = "classview.presentation2026.personalTimetable.profile"
 DRAFT = "classview.presentation2026.personalTimetable.wizardDraft.v1"
 OFFICIAL = "classview.personalTimetable.profile"
 LEGACY = "classview.demo.personalTimetable.profile"
-WEEK = "?date=2026-11-30&view=week"
+WEEK = "?date=2026-11-30&view=week&scope=school"
 GROUP_TONES = {"blue", "purple", "pink", "teal", "orange", "slate"}
 
 
@@ -56,6 +57,7 @@ def selected(course_card, value="true"):
 
 def setup_enrollment(page, grade=1):
     page.locator("#personal-mode-button").click()
+    page.locator("#personal-settings-button").click()
     expect(page.locator("#presentation-grade-note")).to_be_visible()
     page.locator("#personal-grade-choices label").nth(grade - 1).click()
     page.locator("#personal-wizard-next").click()
@@ -240,7 +242,15 @@ def check_presentation(browser, base, width, theme, folder):
     assert notice_box["y"] >= edit_box["y"] + edit_box["height"] + 10
     assert notice_box["width"] < page.locator(".timetable-toolbar").bounding_box()["width"]
     snapshot(page, folder, f"{width}-{theme}-save-notice")
+    default_view = "day" if mobile else "week"
+    expect(page.locator(f"#{default_view}-view-button")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#today-button")).to_have_text("今日" if mobile else "今週")
+    if not mobile:
+        expect(page.locator(".timetable-week-desktop")).to_be_visible()
+        page.locator("#day-view-button").click()
+        timetable_ready(page)
     expect(page.locator("#day-view-button")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#today-button")).to_have_text("今日")
     expect(page.locator("#next-date-button")).to_have_attribute("aria-label", "次の日")
     expect(page.locator(".timetable-entry").filter(has_text="CAD/CAM演習1")).to_have_count(2)
     expect(page.locator(".timetable-entry").filter(has_text="ロボット工学1")).to_have_count(0)
@@ -406,6 +416,42 @@ def check_layout_and_grades(browser, base):
     print("Passed the five-day layout at 320–1920px and grade 2/3 enrollment", flush=True)
 
 
+def check_initial_display(browser, base, mobile):
+    width = 390 if mobile else 1440
+    ctx = browser.new_context(viewport={"width": width, "height": 900}, is_mobile=mobile,
+                              has_touch=mobile, timezone_id="Asia/Tokyo")
+    page = ctx.new_page()
+    page.clock.set_fixed_time(datetime(2026, 12, 2, tzinfo=timezone.utc))
+    page.goto(base)
+    timetable_ready(page)
+    expect(page.locator("#personal-mode-button")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#personal-wizard-dialog")).to_be_hidden()
+    expect(page.get_by_role("button", name="自分の時間割を設定", exact=True)).to_be_enabled()
+    expect(page.locator("#timetable-content")).to_contain_text("履修を設定すると、自分の時間割が表示されます。")
+    expect(page.locator("#timetable-date-heading")).to_have_text("12月2日（水）" if mobile else "11月30日 – 12月4日")
+    expect(page.locator("#today-button")).to_have_text("今日" if mobile else "今週")
+    if mobile:
+        page.locator("#calendar-button").click()
+        expect(page.locator("[data-calendar-today]")).to_have_text("今日へ")
+        page.keyboard.press("Escape")
+
+    page.locator("#school-mode-button").click()
+    timetable_ready(page)
+    expect(page.locator("#today-button")).to_have_text("今週")
+    page.get_by_role("button", name="前の週", exact=True).click()
+    timetable_ready(page)
+    expect(page.locator("#timetable-date-heading")).to_contain_text("11月23日")
+    page.get_by_role("button", name="今週", exact=True).click()
+    timetable_ready(page)
+    expect(page.locator("#timetable-date-heading")).to_contain_text("11月30日")
+    if mobile:
+        expect(page.locator('[aria-controls="timetable-mobile-day-2026-12-02"]')).to_have_attribute("aria-expanded", "true")
+        page.locator("#calendar-button").click()
+        expect(page.locator("[data-calendar-today]")).to_have_text("今週へ")
+    ctx.close()
+    print(f"Passed unconfigured personal landing, device default and school week navigation at {width}px", flush=True)
+
+
 def check_third_year_enrollment(browser, base, mobile):
     width = 390 if mobile else 1440
     ctx = browser.new_context(viewport={"width": width, "height": 900}, is_mobile=mobile, has_touch=mobile)
@@ -463,6 +509,7 @@ if __name__ == "__main__":
         check_failures(browser, base)
         check_layout_and_grades(browser, base)
         for mobile in (False, True):
+            check_initial_display(browser, base, mobile)
             check_third_year_enrollment(browser, base, mobile)
         for width, theme in product((1440, 390), ("light", "dark")):
             check_presentation(browser, base, width, theme, args.screenshots)

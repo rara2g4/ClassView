@@ -190,7 +190,7 @@ parser は `試験:`、休暇系 keyword、行事系 keyword を限定的に認�
 - effective enrollment の public API は必ず current context の `academicYear + term` で period reconcile を行う。保存済み期間と異なる場合や current period がない場合、旧 `manualSelectedCourseIds` を active selection として返さず、再設定が必要な state にする。同期間の unknown course ID は stale selection として残し、別 course へ置換しない。
 - manifestの `termPeriods` は `first` / `second` の明示日付範囲であり、同じ年度datasetに両方を持てる。`resolveTermForDate(date, manifest)` は指定日が範囲内ならtermを、未設定範囲・学期外・不正設定なら `unresolved` を返す。ファイル名、シート名、title、存在する授業日、月から推測しない。
 - manifestはstable ID・学年・表示labelからなる `homerooms` catalogを持つ。entryの `homeroomIds` は `[]` が全所属組、非空配列が明示対象、`null` が未確認であり自動一致しない。`groupTags` は表示・授業内group・compatibility用で、所属組判定には使用しない。同一 `courseId` に別学年・別所属組のentryがある場合は、下記の履修対象・所属組の条件を満たすentryを表示・slot占有・conflictへ使う。
-- `index.html` / `timetable.html` はmoduleを読み込み、未設定時は学校全体の週間表示、設定済み時は個人表示を標準にする。`date` と `view=week` で表示日・週を共有でき、個人時間割は日表示・週間表示を切り替えられる。profileはURLへ入れない。
+- `index.html` / `timetable.html` の初期画面は個人時間割。PCは週間表示、スマートフォンは日表示を標準とする。`date` と `view=day` / `view=week` で個人時間割の表示日・週を共有できる。学校全体は週間表示で、profileはURLへ入れない。
 
 ### Phase 2 public UI — Current implementation
 

@@ -213,9 +213,10 @@
   const personalProfileSummary = document.querySelector("#personal-profile-summary");
   const personalStatus = document.querySelector("#personal-timetable-status");
   const personalWizardApi = global.ClassViewPersonalTimetableWizard;
+  const defaultPersonalView = matchMedia("(max-width: 760px)").matches ? "day" : "week";
 
   const state = {
-    personalView: "day",
+    personalView: layout.savedPersonalView(),
     selectedDate: null,
     manifest: null,
     periods: null,
@@ -230,7 +231,7 @@
     siteVersion: null,
     profileStorage: null,
     profileLoad: { status: "unset", profile: null },
-    displayMode: "school",
+    displayMode: "personal",
     gradeFilter: personal?.ALL_FILTER || "all",
     categoryFilter: personal?.ALL_FILTER || "all",
     personalModel: null,
@@ -239,8 +240,8 @@
     personalWizard: null,
   };
 
-  const viewMode = () => state.displayMode === "personal" ? state.personalView : "week";
-  const scopeFor = (requested) => requested === "school" ? "school" : personalUi.initialDisplayMode(state.profileLoad);
+  const viewMode = () => state.displayMode === "personal" ? (state.personalView || defaultPersonalView) : "week";
+  const needsPersonalSetup = () => state.displayMode === "personal" && !state.personalModel?.profile;
 
   const enrollmentManifest = () => state.presentation?.manifest || state.manifest;
   const enrollmentEntries = () => state.presentation?.entries || state.allEntries;
@@ -511,7 +512,12 @@
 
   const emptyState = (message) => {
     const stateNode = element("div", "empty-state timetable-empty-state");
-    stateNode.append(element("p", "empty-state__title", message));
+    const firstUse = needsPersonalSetup();
+    stateNode.classList.toggle("timetable-empty-state--setup", firstUse);
+    stateNode.append(element("p", "empty-state__title", firstUse
+      ? "履修を設定すると、自分の時間割が表示されます。"
+      : message));
+    if (firstUse && !personalSettingsButton.disabled) return stateNode;
     const selected = toLocalDate(state.selectedDate);
     let closest = null;
     for (const key of state.availableDates) {
@@ -590,9 +596,9 @@
 
     let statusMessage = state.interactionMessage;
     if (!statusMessage && model?.profileStatus === "unavailable") {
-      statusMessage = "ブラウザ保存を利用できないため、学校全体の時間割を表示しています。";
+      statusMessage = "このブラウザでは設定を保存できません。学校全体の時間割は確認できます。";
     } else if (!statusMessage && ["malformed", "unsupported", "needs-reconfiguration"].includes(model?.profileStatus)) {
-      statusMessage = "保存済みの設定を現在の形式で利用できません。学校全体表示のまま、学年と所属組を再設定してください。";
+      statusMessage = "保存済みの設定を読み込めませんでした。履修を設定し直してください。";
     } else if (!statusMessage && model?.reason === "term-unresolved") {
       statusMessage = "表示日の期間を解決できません。以前の履修は適用せず、学校全体表示へ切り替えて確認できます。";
     } else if (!statusMessage && model?.reason === "period-reconfiguration-required") {
@@ -624,11 +630,8 @@
     document.title = `${formatLongDate(state.selectedDate)}の時間割 | ClassView`;
     const notes = dayNotes(state.selectedDate);
     if (!entries.length) {
-      const key = formatDateKey(state.selectedDate);
-      const known = Object.hasOwn(state.monthDocuments.get(monthKey(state.selectedDate))?.days || {}, key);
-      contentRoot.replaceChildren(emptyState(known && state.displayMode === "school"
-        ? "この日の授業予定はありません。" : "この日の時間割は登録されていません。"));
-      if (notes.length) contentRoot.append(renderDayNotes(notes));
+      contentRoot.replaceChildren(emptyState("この日の時間割は登録されていません。"));
+      if (notes.length && !needsPersonalSetup()) contentRoot.append(renderDayNotes(notes));
       return;
     }
 
@@ -854,9 +857,10 @@
   const render = async () => {
     if (!state.personalWizard) return;
     const version = ++renderVersion;
-    updateNavigationLabels();
     renderPersonalUi();
-    state.availableDates = new Set(filterEntries(state.allEntries).map((entry) => entry.dateKey));
+    updateNavigationLabels();
+    const available = needsPersonalSetup() ? state.allEntries : filterEntries(state.allEntries);
+    state.availableDates = new Set(available.map((entry) => entry.dateKey));
     state.calendar?.sync();
     setLoading();
     try {
@@ -876,12 +880,12 @@
 
   const updateNavigationLabels = () => {
     const isDay = viewMode() === "day";
-    viewSwitch.hidden = state.displayMode !== "personal";
+    viewSwitch.hidden = state.displayMode !== "personal" || needsPersonalSetup();
     pageRoot?.classList.toggle("timetable-page--week", !isDay);
     previousButton.textContent = "‹";
     previousButton.setAttribute("aria-label", isDay ? "前の日" : "前の週");
     previousButton.title = previousButton.getAttribute("aria-label");
-    todayButton.textContent = "今日";
+    todayButton.textContent = isDay ? "今日" : "今週";
     nextButton.textContent = "›";
     nextButton.setAttribute("aria-label", isDay ? "次の日" : "次の週");
     nextButton.title = nextButton.getAttribute("aria-label");
@@ -897,7 +901,7 @@
     const url = new URL(window.location.href);
     url.searchParams.set("date", formatDateKey(state.selectedDate));
     url.searchParams.set("scope", state.displayMode);
-    if (viewMode() === "week") url.searchParams.set("view", "week");
+    if (state.displayMode === "school" || state.personalView) url.searchParams.set("view", viewMode());
     else url.searchParams.delete("view");
     window.history[replace ? "replaceState" : "pushState"]({}, "", url);
   };
@@ -942,12 +946,12 @@
   };
 
   const initialMode = () => {
-    const params = new URLSearchParams(window.location.search);
-    return params.get("view") === "week" ? "week" : "day";
+    const view = new URLSearchParams(window.location.search).get("view");
+    return view === "day" || view === "week" ? view : null;
   };
 
   const selectPersonalView = (view) => {
-    if (state.displayMode !== "personal" || state.personalView === view) return;
+    if (state.displayMode !== "personal" || viewMode() === view) return;
     state.personalView = view;
     resetMobileWeekExpansion();
     updateUrl();
@@ -984,10 +988,6 @@
 
   personalSettingsButton.addEventListener("click", openSetup);
   personalModeButton.addEventListener("click", () => {
-    if (!state.personalModel?.profile) {
-      openSetup();
-      return;
-    }
     changeScope("personal");
     state.interactionMessage = "";
     void render();
@@ -1001,7 +1001,7 @@
     state.personalWizard?.pause();
     const previousView = viewMode();
     const scope = new URLSearchParams(window.location.search).get("scope");
-    state.displayMode = scopeFor(scope);
+    state.displayMode = personalUi.initialDisplayMode(scope);
     if (state.displayMode === "personal") state.personalView = initialMode();
     const nextSelectedDate = initialDate();
     const weekChanged =
@@ -1087,9 +1087,8 @@
         },
       });
       const requestedScope = new URLSearchParams(window.location.search).get("scope");
-      state.displayMode = scopeFor(requestedScope);
-      state.personalView = state.displayMode === "personal" || requestedScope === "personal"
-        ? initialMode() : layout.savedPersonalView();
+      state.displayMode = personalUi.initialDisplayMode(requestedScope);
+      state.personalView = (state.displayMode === "personal" && initialMode()) || layout.savedPersonalView();
       state.calendar = global.ClassViewCalendar.attach({
         selectedDate: () => state.selectedDate,
         selectDate,
@@ -1112,9 +1111,9 @@
       await render();
       layout.restoreView(saved);
       const navigation = performance.getEntriesByType("navigation")[0]?.type;
-      const restored = !setupIssue() && (resume || ["reload", "back_forward"].includes(navigation)) &&
+      if (!setupIssue() && (resume || ["reload", "back_forward"].includes(navigation))) {
         state.personalWizard.resumePending(resume);
-      if (!restored && requestedScope === "personal" && !state.profileLoad.profile) openSetup();
+      }
     } catch (error) {
       console.error("時間割データの読み込みに失敗しました。", error);
       renderError();

@@ -9,6 +9,7 @@
     const grid = dialog.querySelector(".calendar-days");
     const previous = dialog.querySelector("[data-month-prev]");
     const next = dialog.querySelector("[data-month-next]");
+    const todayButton = dialog.querySelector("[data-calendar-today]");
     const dock = matchMedia("(min-width: 761px)");
     const close = dialog.querySelector("[data-calendar-close]");
     let cursor;
@@ -34,6 +35,8 @@
       const weekEnd = [6, 5].find((offset) => available.has(formatDateKey(addDays(weekStart, offset)))) ?? 4;
       const last = formatDateKey(addDays(weekStart, weekEnd));
       const today = formatDateKey(fromDate(new Date()));
+      const isWeek = viewMode() === "week";
+      todayButton.textContent = isWeek ? "今週へ" : "今日へ";
       const days = document.createDocumentFragment();
       for (let day = 1; day <= daysInMonth(cursor.year, cursor.month); day++) {
         const key = formatDateKey({ ...cursor, day });
@@ -44,7 +47,7 @@
         button.tabIndex = day === cursor.day ? 0 : -1;
         if (day === 1) button.style.gridColumnStart = start + 1;
         const hasEntries = available.has(key);
-        const inWeek = viewMode() === "week" && key >= first && key <= last;
+        const inWeek = isWeek && key >= first && key <= last;
         button.classList.toggle("has-entries", hasEntries);
         button.classList.toggle("is-displayed-week", inWeek);
         button.setAttribute("aria-label", heading.textContent + day + "日" + (inWeek ? "、表示中の週" : "") + (hasEntries ? "、時間割あり" : ""));
@@ -109,7 +112,7 @@
       event.preventDefault();
       changeCursor(target, true);
     });
-    dialog.querySelector("[data-calendar-today]").addEventListener("click", () => choose(fromDate(new Date())));
+    todayButton.addEventListener("click", () => choose(fromDate(new Date())));
     close.addEventListener("click", () => closeCalendar(true));
     dialog.addEventListener("keydown", (event) => {
       if (event.key !== "Escape" || dock.matches) return;

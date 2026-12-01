@@ -200,6 +200,10 @@
 .timetable-retry { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
 .timetable-retry p { margin: 0; }
 .timetable-empty-state button { margin-top: 8px; }
+.cv-shell .timetable-empty-state--setup {
+  border: 1px solid var(--cv-border);
+  border-radius: var(--cv-radius);
+}
 .cv-secondary:hover, .classview-v2 .personal-week-actions button:hover, .classview-v2 .personal-week-filters button:hover,
 .classview-v2 .personal-weekly-summary__heading button:hover, .classview-v2 .personal-wizard-actions button:hover {
   background: var(--cv-hover);
