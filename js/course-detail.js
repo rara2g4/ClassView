@@ -2,7 +2,6 @@
   "use strict";
 
   const searchParams = new URLSearchParams(window.location.search);
-  const samplePreview = searchParams.get("preview") === "sample";
   const site = globalThis.ClassViewLayout;
   // 現在のHTMLファイルを基準に解決するため、GitHub Pagesの
   // リポジトリ名付きURL（/ClassView/）でも正しい場所を参照します。
@@ -13,7 +12,7 @@
   const root = document.querySelector("#course");
   const returnSource = searchParams.get("from");
   const returnUrl = site.returnPage(returnSource)?.href;
-  const courseListUrl = returnUrl || (samplePreview ? "courses.html?preview=sample" : "courses.html");
+  const courseListUrl = returnUrl || "courses.html";
   const returnLabel = returnUrl && returnSource === "personal" ? "履修選択へ戻る" :
     returnUrl && returnSource === "timetable" ? "時間割に戻る" : "授業一覧へ戻る";
 
@@ -501,7 +500,7 @@
     offering.append(offeringSummary, offeringContent);
     details.append(offering);
     if (sample) {
-      prose.append(element("p", "cv-detail-sample-note", "デザイン確認用サンプル　授業紹介は架空です。"));
+      prose.append(element("p", "cv-detail-sample-note", "授業紹介は架空の参考例です。"));
     }
     if (hasText(lesson.summary)) {
       const summary = element("section", "cv-detail-summary");
@@ -536,7 +535,7 @@
     root.setAttribute("aria-busy", "false");
     root.replaceChildren(fragment);
     document.body.classList.add("course-page-ready");
-    document.title = `${course.title || "授業詳細"}${sample ? "（表示サンプル）" : ""} | ClassView`;
+    document.title = `${course.title || "授業詳細"}${sample ? "（参考例）" : ""} | ClassView`;
     const updateContents = () => site.showDetailContents(
       [...prose.querySelectorAll("h2:not(.visually-hidden), h3:not(.visually-hidden)")],
     );

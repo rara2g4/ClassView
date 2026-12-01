@@ -4,11 +4,11 @@
   // 現在のHTMLファイルを基準に解決するため、GitHub Pagesの
   // リポジトリ名付きURL（/ClassView/）でも正しい場所を参照します。
   const initialParams = new URLSearchParams(location.search);
-  const samplePreview = initialParams.get("preview") === "sample";
   const layout = globalThis.ClassViewLayout;
   const COURSES_DATA_URL = new URL("./data/courses.json", document.baseURI);
   const listRoot = document.querySelector("#course-list");
   const resultCount = document.querySelector("#result-count");
+  const sampleNote = document.querySelector(".cv-catalog-sample-note");
   const keywordInput = document.querySelector("#keyword");
   const categoryFilter = document.querySelector("#category-filter");
   const styleFilter = document.querySelector("#style-filter");
@@ -18,7 +18,6 @@
   let courses = [];
   let catalogReady = false;
   keywordInput.value = initialParams.get("q") || "";
-  document.querySelector(".cv-catalog-sample-note").hidden = !samplePreview;
 
   const hasText = (value) =>
     typeof value === "string" && value.trim().length > 0;
@@ -80,7 +79,6 @@
   const courseDetailUrl = (courseId) => {
     const url = new URL(`course.html?id=${encodeURIComponent(courseId)}`, document.baseURI);
     url.searchParams.set("from", "catalog");
-    if (samplePreview) url.searchParams.set("preview", "sample");
     url.searchParams.set("return", `${location.pathname}${location.search}`);
     return url.href;
   };
@@ -98,7 +96,7 @@
     heading.append(titleLink);
     card.append(heading);
 
-    const metadata = [course.category, course.classStyle, course.grade].filter(hasText);
+    const metadata = [course.category, course.classStyle, course.grade, record.hasSample ? "参考例" : ""].filter(hasText);
     if (metadata.length) card.append(element("p", "course-card__summary", metadata.join("　")));
     const excerpt = excerptFor(record, terms);
     if (excerpt) card.append(element("p", "cv-course-excerpt", excerpt));
@@ -108,6 +106,7 @@
 
   const renderCourses = (filteredCourses, terms) => {
     resultCount.textContent = `${filteredCourses.length}件の授業`;
+    sampleNote.hidden = !filteredCourses.some(({ hasSample }) => hasSample);
     listRoot.setAttribute("aria-busy", "false");
 
     if (!filteredCourses.length) {
@@ -175,10 +174,11 @@
       const data = await response.json();
       if (!Array.isArray(data.courses)) throw new Error("Invalid course catalog");
       courses = data.courses.map((course) => {
-        const lesson = layout.courseSampleFor(course, samples) || course;
+        const sample = layout.courseSampleFor(course, samples);
+        const lesson = sample || course;
         const fields = searchFields(lesson);
         const category = groups.get(course.id) || course.category;
-        return { course: { ...course, category }, summary: lesson.summary, fields,
+        return { course: { ...course, category }, summary: lesson.summary, fields, hasSample: Boolean(sample),
           text: [normalizeText(course.title), normalizeText(course.category), normalizeText(category),
           ...fields.map(({ normalized }) => normalized)].join(" ") };
       });

@@ -10,12 +10,13 @@
   const calendar = document.querySelector("#timetable-calendar");
   const filters = document.querySelector("#course-search-filters");
   const currentUrl = new URL(location.href);
+  const params = currentUrl.searchParams;
   // Old bookmarks open the live data without importing their old demo state.
-  if (currentUrl.searchParams.has("demo")) {
-    currentUrl.searchParams.delete("demo");
+  if (params.has("demo") || params.get("preview") === "sample") {
+    params.delete("demo");
+    if (params.get("preview") === "sample") params.delete("preview");
     history.replaceState(history.state, "", currentUrl);
   }
-  const params = currentUrl.searchParams;
   const iconPaths = {
     calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>',
     school: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M11 9v12"/>',
@@ -140,7 +141,6 @@
     return labelled(target, kind === "school" ? "school" : "calendar", label);
   }
 
-  if (params.get("preview") === "sample") courses.href = "courses.html?preview=sample";
   if (params.get("from") === "catalog") courses.setAttribute("aria-current", "page");
   links.replaceChildren(
     destination("personal-mode-button", "personal", "自分の時間割"),
@@ -287,7 +287,6 @@
   }
 
   async function loadCourseSamples() {
-    if (params.get("preview") !== "sample") return {};
     try {
       const response = await fetch(new URL("./data/course-detail-samples.json", document.baseURI), { cache: "no-cache" });
       return response.ok ? (await response.json() ?? {}) : {};

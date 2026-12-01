@@ -325,21 +325,10 @@ def check_presentation(browser, base, width, theme, folder):
     expect(page.locator(".cv-presentation-summary")).to_have_count(0)
     expect(page.locator(".course-feedback__link")).to_be_visible()
 
-    page.goto(base + "courses.html?q=Java2")
-    expect(page.get_by_role("link", name="Java2の授業詳細を見る", exact=True)).to_be_visible()
-    expect(page.locator(".course-card .cv-course-excerpt")).to_have_count(0)
-    page.locator("#keyword").fill("二重予約")
-    expect(page.locator("#result-count")).to_have_text("0件の授業")
-
     python_detail = base + "course.html?id=timetable-2026-092d90651130"
     page.goto(python_detail)
     course_ready(page)
-    expect(page.locator(".cv-detail-sample-note")).to_have_count(0)
-    expect(page.get_by_role("heading", name="授業概要", exact=True)).to_have_count(0)
-    assert not any("/data/course-detail-samples.json" in request for request in requests)
-    page.goto(python_detail + "&preview=sample")
-    course_ready(page)
-    expect(page.locator(".cv-detail-sample-note")).to_contain_text("授業紹介は架空です")
+    expect(page.locator(".cv-detail-sample-note")).to_contain_text("架空の参考例")
     expect(page.locator(".course-summary")).to_contain_text("Pythonの基本文法")
     expect(page.get_by_role("heading", name="到達目標", exact=True)).to_be_visible()
     expect(page.locator(".schedule-list li")).to_have_count(5)
@@ -348,9 +337,11 @@ def check_presentation(browser, base, width, theme, folder):
     snapshot(page, folder, f"{width}-{theme}-course-sample")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.locator('[data-course-return="catalog"]').click()
+    assert "preview=" not in page.url
     expect(page.locator(".cv-catalog-sample-note")).to_be_visible()
     expect(page.locator("#result-count")).to_contain_text("119件")
     expect(page.locator(".course-card .cv-course-excerpt")).to_have_count(119)
+    expect(page.locator(".course-card__summary").filter(has_text="参考例")).to_have_count(107)
     java_link = page.get_by_role("link", name="Java2の授業詳細を見る", exact=True)
     java_card = page.locator(".course-card").filter(has=java_link)
     expect(java_card.locator(".cv-course-excerpt")).to_contain_text("予約管理")
@@ -358,6 +349,7 @@ def check_presentation(browser, base, width, theme, folder):
     expect(java_card.locator(".cv-course-excerpt")).to_contain_text("二重予約")
     java_link.click()
     course_ready(page)
+    assert "preview=" not in page.url
     expect(page.locator(".cv-detail-sample-note")).to_be_visible()
     expect(page.locator(".course-summary")).to_contain_text("予約管理")
     expect(page.locator(".schedule-list li")).to_have_count(3)
@@ -369,6 +361,10 @@ def check_presentation(browser, base, width, theme, folder):
     course_ready(page)
     expect(page.locator(".cv-detail-sample-note")).to_have_count(0)
     expect(page.locator(".course-summary")).to_be_visible()
+    page.goto(python_detail + "&preview=sample")
+    course_ready(page)
+    assert "preview=" not in page.url
+    expect(page.locator(".course-summary")).to_contain_text("Pythonの基本文法")
     page.get_by_role("link", name="自分の時間割", exact=True).click()
     timetable_ready(page)
     expect(page.locator("#personal-mode-button")).to_have_attribute("aria-pressed", "true")
