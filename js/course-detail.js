@@ -2,6 +2,7 @@
   "use strict";
 
   const searchParams = new URLSearchParams(window.location.search);
+  const samplePreview = searchParams.get("preview") === "sample";
   const site = globalThis.ClassViewLayout;
   // 現在のHTMLファイルを基準に解決するため、GitHub Pagesの
   // リポジトリ名付きURL（/ClassView/）でも正しい場所を参照します。
@@ -12,7 +13,7 @@
   const root = document.querySelector("#course");
   const returnSource = searchParams.get("from");
   const returnUrl = site.returnPage(returnSource)?.href;
-  const courseListUrl = returnUrl || "courses.html";
+  const courseListUrl = returnUrl || (samplePreview ? "courses.html?preview=sample" : "courses.html");
   const returnLabel = returnUrl && returnSource === "personal" ? "履修選択へ戻る" :
     returnUrl && returnSource === "timetable" ? "時間割に戻る" : "授業一覧へ戻る";
 
@@ -586,7 +587,7 @@
   };
 
   const loadSamples = async () => {
-    if (searchParams.get("preview") !== "sample") return {};
+    if (!samplePreview) return {};
     try {
       const response = await fetch(new URL("./data/course-detail-samples.json", document.baseURI), { cache: "no-cache" });
       return response.ok ? (await response.json() ?? {}) : {};
@@ -614,7 +615,7 @@
         return;
       }
 
-      const sample = Object.hasOwn(samples, courseId) ? samples[courseId] : null;
+      const sample = !hasText(course.summary) && Object.hasOwn(samples, courseId) ? samples[courseId] : null;
       renderCourse({ ...course, category: groups.get(course.id) || course.category }, sample);
     } catch (error) {
       console.error("授業情報の読み込みに失敗しました。", error);

@@ -4,6 +4,7 @@
   // 現在のHTMLファイルを基準に解決するため、GitHub Pagesの
   // リポジトリ名付きURL（/ClassView/）でも正しい場所を参照します。
   const initialParams = new URLSearchParams(location.search);
+  const samplePreview = initialParams.get("preview") === "sample";
   const layout = globalThis.ClassViewLayout;
   const COURSES_DATA_URL = new URL("./data/courses.json", document.baseURI);
   const listRoot = document.querySelector("#course-list");
@@ -17,6 +18,7 @@
   let courses = [];
   let catalogReady = false;
   keywordInput.value = initialParams.get("q") || "";
+  document.querySelector(".cv-catalog-sample-note").hidden = !samplePreview;
 
   const hasText = (value) =>
     typeof value === "string" && value.trim().length > 0;
@@ -78,6 +80,7 @@
   const courseDetailUrl = (courseId) => {
     const url = new URL(`course.html?id=${encodeURIComponent(courseId)}`, document.baseURI);
     url.searchParams.set("from", "catalog");
+    if (samplePreview) url.searchParams.set("preview", "sample");
     url.searchParams.set("return", `${location.pathname}${location.search}`);
     return url.href;
   };

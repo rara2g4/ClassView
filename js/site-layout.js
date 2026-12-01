@@ -140,6 +140,7 @@
     return labelled(target, kind === "school" ? "school" : "calendar", label);
   }
 
+  if (params.get("preview") === "sample") courses.href = "courses.html?preview=sample";
   if (params.get("from") === "catalog") courses.setAttribute("aria-current", "page");
   links.replaceChildren(
     destination("personal-mode-button", "personal", "自分の時間割"),

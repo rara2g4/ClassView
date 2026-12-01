@@ -436,7 +436,7 @@
 }
 .cv-detail-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 36%); align-items: start; gap: 30px; margin-top: 14px; }
 .cv-detail-article { grid-area: 1 / 1; min-width: 0; max-width: 720px; overflow-wrap: anywhere; }
-.cv-detail-sample-note {
+.cv-detail-sample-note, .cv-catalog-sample-note {
   margin: 0 0 16px;
   padding-inline-start: 9px;
   border-inline-start: 2px solid var(--color-line);
