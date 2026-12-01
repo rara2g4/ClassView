@@ -46,7 +46,7 @@
   });
 
   const excerptFor = (record, terms) => {
-    let best = { text: record.course.summary, matches: 0, position: 0 };
+    let best = { text: record.summary, matches: 0, position: 0 };
     if (terms.length) {
       for (const { text, normalized } of record.fields) {
         const positions = terms.map((term) => normalized.indexOf(term)).filter((index) => index >= 0);
@@ -166,17 +166,19 @@
     listRoot.setAttribute("aria-busy", "true");
     listRoot.replaceChildren(element("p", "loading", "授業情報を読み込んでいます。"));
     try {
-      const [response, groups] = await Promise.all([
+      const [response, groups, samples] = await Promise.all([
         fetch(COURSES_DATA_URL, { cache: "no-cache" }),
         layout.loadCourseGroups(),
+        layout.loadCourseSamples(),
       ]);
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const data = await response.json();
       if (!Array.isArray(data.courses)) throw new Error("Invalid course catalog");
       courses = data.courses.map((course) => {
-        const fields = searchFields(course);
+        const lesson = layout.courseSampleFor(course, samples) || course;
+        const fields = searchFields(lesson);
         const category = groups.get(course.id) || course.category;
-        return { course: { ...course, category }, fields,
+        return { course: { ...course, category }, summary: lesson.summary, fields,
           text: [normalizeText(course.title), normalizeText(course.category), normalizeText(category),
           ...fields.map(({ normalized }) => normalized)].join(" ") };
       });

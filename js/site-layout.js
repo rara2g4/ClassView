@@ -285,10 +285,25 @@
     return byCourse;
   }
 
+  async function loadCourseSamples() {
+    if (params.get("preview") !== "sample") return {};
+    try {
+      const response = await fetch(new URL("./data/course-detail-samples.json", document.baseURI), { cache: "no-cache" });
+      return response.ok ? (await response.json() ?? {}) : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function courseSampleFor(course, samples) {
+    const hasSummary = typeof course.summary === "string" && course.summary.trim();
+    return !hasSummary && Object.hasOwn(samples, course.id) ? samples[course.id] : null;
+  }
+
   if (calendar) mountSchedule();
   else if (filters) mountCatalog();
   globalThis.ClassViewLayout = Object.freeze({
     scheduleUrl, rememberSchedule, savedPersonalView, returnPage, rememberView, savedView, restoreView,
-    showDetailContents, courseTone, loadCourseGroups,
+    showDetailContents, courseTone, loadCourseGroups, loadCourseSamples, courseSampleFor,
   });
 })();

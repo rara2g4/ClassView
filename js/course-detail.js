@@ -586,16 +586,6 @@
     root.replaceChildren(section);
   };
 
-  const loadSamples = async () => {
-    if (!samplePreview) return {};
-    try {
-      const response = await fetch(new URL("./data/course-detail-samples.json", document.baseURI), { cache: "no-cache" });
-      return response.ok ? (await response.json() ?? {}) : {};
-    } catch {
-      return {};
-    }
-  };
-
   const loadCourse = async () => {
     const courseId = searchParams.get("id");
 
@@ -603,7 +593,7 @@
       const [response, groups, samples] = await Promise.all([
         fetch(COURSES_DATA_URL, { cache: "no-cache" }),
         site.loadCourseGroups(),
-        loadSamples(),
+        site.loadCourseSamples(),
       ]);
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const data = await response.json();
@@ -615,7 +605,7 @@
         return;
       }
 
-      const sample = !hasText(course.summary) && Object.hasOwn(samples, courseId) ? samples[courseId] : null;
+      const sample = site.courseSampleFor(course, samples);
       renderCourse({ ...course, category: groups.get(course.id) || course.category }, sample);
     } catch (error) {
       console.error("授業情報の読み込みに失敗しました。", error);
