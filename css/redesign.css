@@ -336,6 +336,84 @@
   .cv-shell .timetable-week-desktop--seven-days + .timetable-week-mobile { display: none; }
 }
 
+.cv-shell .school-week-details { display: none; }
+.cv-shell .timetable-page[data-scope="school"] { container-type: inline-size; }
+.cv-shell .school-week-details[aria-pressed="true"] { background: var(--cv-selected); }
+@container (width >= 44rem) {
+  .timetable-page[data-scope="school"]:has(.timetable-week-desktop:not(.timetable-week-desktop--seven-days)) .school-week-details {
+    display: inline-flex;
+  }
+}
+@container (width >= 60rem) {
+  .timetable-page[data-scope="school"]:has(.timetable-week-desktop--seven-days) .school-week-details { display: inline-flex; }
+}
+
+@media (min-width: 761px) {
+  .cv-shell:has(> .timetable-page[data-scope="school"]) {
+    --cv-frame-margin: 8px;
+    --cv-width: 1480px;
+  }
+  .cv-shell .timetable-page[data-scope="school"] {
+    padding-block: 10px 8px;
+    padding-inline: 16px;
+  }
+  .cv-shell .timetable-page[data-scope="school"] .timetable-toolbar {
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .cv-shell .timetable-page[data-scope="school"] > .presentation-enrollment-note { margin-bottom: 5px; }
+  .cv-shell .timetable-page[data-scope="school"] .school-week-details { padding-block: 5px; }
+  .timetable-page[data-scope="school"] .cv-date-stack {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+  }
+  .cv-shell .timetable-page[data-scope="school"] .timetable-date-navigation {
+    margin-top: 0;
+  }
+}
+
+.cv-shell .school-week-compact .timetable-week-table :is(th, td) { padding: 3px 4px; }
+.cv-shell .school-week-compact .timetable-week-table td { height: auto; }
+.cv-shell .school-week-compact .timetable-week-table .timetable-entry {
+  display: block;
+  min-height: 0;
+  padding: 1px 5px;
+  font-size: .75rem;
+  line-height: 1.25;
+}
+.cv-shell .school-week-compact .timetable-entry--compact + .timetable-entry--compact { margin-top: 1px; }
+.cv-shell .school-week-compact .timetable-week-table .timetable-entry__title {
+  display: inline;
+  font-size: inherit;
+  line-height: inherit;
+  overflow-wrap: anywhere;
+}
+.cv-shell .school-week-compact .timetable-week-table .timetable-entry__labels {
+  display: inline-flex;
+  margin: 0 3px 0 0;
+}
+.cv-shell .school-week-compact .timetable-week-table .timetable-entry__badge {
+  padding: 0 2px;
+  font-size: .5625rem;
+}
+.cv-shell .school-week-compact .timetable-week-table .timetable-entry__facts {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.cv-shell .school-week-compact .timetable-week-table .cv-day-notes {
+  margin-block: 0;
+  font-size: .6875rem;
+  line-height: 1.25;
+}
+@media (max-height: 760px) {
+  .cv-shell .school-week-compact .timetable-week-table :is(th, td) { padding-block: 2px; }
+}
+
 .cv-context .calendar-panel[open] {
   position: static;
   width: 100%;

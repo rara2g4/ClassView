@@ -209,6 +209,7 @@
   const pageRoot = document.querySelector(".timetable-page");
   const personalModeButton = document.querySelector("#personal-mode-button");
   const schoolModeButton = document.querySelector("#school-mode-button");
+  const schoolWeekDetails = document.querySelector("#school-week-details");
   const personalSettingsButton = document.querySelector("#personal-settings-button");
   const personalProfileSummary = document.querySelector("#personal-profile-summary");
   const personalStatus = document.querySelector("#personal-timetable-status");
@@ -232,6 +233,7 @@
     profileStorage: null,
     profileLoad: { status: "unset", profile: null },
     displayMode: "personal",
+    schoolWeekDetailed: false,
     gradeFilter: personal?.ALL_FILTER || "all",
     categoryFilter: personal?.ALL_FILTER || "all",
     personalModel: null,
@@ -444,6 +446,9 @@
       ["補足", arrayText(entry.notes)],
     ].filter(([, value]) => value);
     if (facts.length) {
+      if (compact && state.displayMode === "school") {
+        item.title = facts.map(([label, value]) => `${label} ${value}`).join(" · ");
+      }
       const list = element("dl", "timetable-entry__facts");
       facts.forEach(([label, value]) => {
         const row = element("div", "timetable-entry__fact");
@@ -881,6 +886,9 @@
   const updateNavigationLabels = () => {
     const isDay = viewMode() === "day";
     viewSwitch.hidden = state.displayMode !== "personal" || needsPersonalSetup();
+    schoolWeekDetails.hidden = state.displayMode !== "school";
+    pageRoot.classList.toggle("school-week-compact", state.displayMode === "school" && !state.schoolWeekDetailed);
+    schoolWeekDetails.setAttribute("aria-pressed", String(state.schoolWeekDetailed));
     pageRoot?.classList.toggle("timetable-page--week", !isDay);
     previousButton.textContent = "‹";
     previousButton.setAttribute("aria-label", isDay ? "前の日" : "前の週");
@@ -959,6 +967,10 @@
   };
   dayButton.addEventListener("click", () => selectPersonalView("day"));
   weekButton.addEventListener("click", () => selectPersonalView("week"));
+  schoolWeekDetails.addEventListener("click", () => {
+    state.schoolWeekDetailed = !state.schoolWeekDetailed;
+    updateNavigationLabels();
+  });
   previousButton.addEventListener("click", () =>
     selectDate(addDays(state.selectedDate, viewMode() === "day" ? -1 : -7)),
   );
@@ -1104,6 +1116,7 @@
       }
       updateUrl(true);
       const saved = layout.savedView("timetable");
+      state.schoolWeekDetailed = saved?.schoolWeekDetailed === true;
       if (viewMode() === "week" && Array.isArray(saved?.expanded)) {
         state.mobileWeekKey = formatDateKey(startOfWeek(state.selectedDate));
         state.mobileExpandedDateKeys = saved.expanded;
@@ -1122,7 +1135,10 @@
   };
 
   window.addEventListener("pagehide", () => {
-    if (state.personalWizard) layout.rememberView("timetable", { expanded: state.mobileExpandedDateKeys });
+    if (state.personalWizard) layout.rememberView("timetable", {
+      expanded: state.mobileExpandedDateKeys,
+      schoolWeekDetailed: state.schoolWeekDetailed,
+    });
   });
 
   void initialize();

@@ -168,7 +168,8 @@
     const summary = document.querySelector("#personal-profile-summary");
     title.append(document.querySelector("#timetable-date-heading"),
       toolbar.querySelector(".timetable-date-navigation"));
-    right.append(toolbar.querySelector(".timetable-view-switch"), document.querySelector("#personal-settings-button"));
+    right.append(toolbar.querySelector(".timetable-view-switch"), document.querySelector("#personal-settings-button"),
+      toolbar.querySelector("#school-week-details"));
     toolbar.append(title, right);
     dateButton.textContent = "カレンダー";
     dateButton.classList.add("cv-secondary", "cv-mobile-context");

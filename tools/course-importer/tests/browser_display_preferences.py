@@ -96,6 +96,7 @@ def check_presentation(browser, base, width, theme, folder):
     if mobile:
         expect(page.locator(".timetable-week-desktop")).to_be_hidden()
         expect(page.locator(".timetable-mobile-day__toggle")).to_have_count(5)
+        expect(page.locator("#school-week-details")).to_be_hidden()
         page.locator('[aria-controls="timetable-mobile-day-2026-12-02"]').click()
     else:
         expect(page.locator(".timetable-week-desktop")).to_be_visible()
@@ -233,6 +234,7 @@ def check_presentation(browser, base, width, theme, folder):
     expect(page.locator("#personal-wizard-dialog")).to_be_hidden()
     expect(page.locator("#personal-mode-button")).to_have_attribute("aria-pressed", "true")
     timetable_ready(page)
+    expect(page.locator("#school-week-details")).to_be_hidden()
     notice = page.locator("#personal-timetable-status")
     edit = page.get_by_role("button", name="履修を編集", exact=True)
     expect(notice).to_have_text("設定を保存しました。")
@@ -480,6 +482,36 @@ def check_initial_display(browser, base, mobile):
     print(f"Passed unconfigured personal landing, device default and school week navigation at {width}px", flush=True)
 
 
+def check_school_week_fit(browser, base):
+    ctx = browser.new_context(viewport={"width": 1280, "height": 720})
+    page = ctx.new_page()
+    page.goto(base + WEEK)
+    timetable_ready(page)
+    table = page.locator(".timetable-week-desktop .timetable-week-table")
+    toggle = page.get_by_role("button", name="授業情報を表示", exact=True)
+    expect(table).to_be_visible()
+    expect(table.locator(".timetable-entry")).to_have_count(103)
+    expect(table.locator("tbody tr").last).to_contain_text("備考")
+    expect(toggle).to_have_attribute("aria-pressed", "false")
+    assert page.evaluate("document.documentElement.scrollHeight <= innerHeight")
+    entry = table.locator(".timetable-entry").filter(has_text="基本情報1").first
+    assert "講師 本多" in entry.get_attribute("title")
+    expect(entry.locator(".timetable-entry__facts")).to_have_css("clip-path", "inset(50%)")
+    toggle.click()
+    expect(toggle).to_have_attribute("aria-pressed", "true")
+    expect(entry.locator(".timetable-entry__facts")).to_have_css("clip-path", "none")
+    entry.get_by_role("link").click()
+    course_ready(page)
+    page.locator('[data-course-return="timetable"]').click()
+    timetable_ready(page)
+    expect(toggle).to_have_attribute("aria-pressed", "true")
+    toggle.click()
+    expect(table.locator(".timetable-entry")).to_have_count(103)
+    assert page.evaluate("document.documentElement.scrollHeight <= innerHeight")
+    ctx.close()
+    print("Passed one-screen school week, course facts and detail return at 1280x720", flush=True)
+
+
 def check_third_year_enrollment(browser, base, mobile):
     width = 390 if mobile else 1440
     ctx = browser.new_context(viewport={"width": width, "height": 900}, is_mobile=mobile, has_touch=mobile)
@@ -536,6 +568,7 @@ if __name__ == "__main__":
         base = args.url.rstrip("/") + "/"
         check_failures(browser, base)
         check_layout_and_grades(browser, base)
+        check_school_week_fit(browser, base)
         for mobile in (False, True):
             check_initial_display(browser, base, mobile)
             check_third_year_enrollment(browser, base, mobile)
