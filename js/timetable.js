@@ -439,14 +439,16 @@
     }
     item.append(title);
 
+    const schoolWeek = compact && state.displayMode === "school";
+    const room = ["教室", arrayText(entry.rooms)];
+    const audience = ["対象", [formatGrades(entry.grades, entry.gradeRaw), arrayText(entry.groupTags, "・")].filter(Boolean).join(" / ")];
     const facts = [
-      ["教室", arrayText(entry.rooms)],
-      ["対象", [formatGrades(entry.grades, entry.gradeRaw), arrayText(entry.groupTags, "・")].filter(Boolean).join(" / ")],
+      ...(schoolWeek ? [audience, room] : [room, audience]),
       ["講師", arrayText(entry.instructors)],
       ["補足", arrayText(entry.notes)],
     ].filter(([, value]) => value);
     if (facts.length) {
-      if (compact && state.displayMode === "school") {
+      if (schoolWeek) {
         item.title = facts.map(([label, value]) => `${label} ${value}`).join(" · ");
       }
       const list = element("dl", "timetable-entry__facts");

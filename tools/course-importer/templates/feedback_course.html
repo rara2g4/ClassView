@@ -34,10 +34,10 @@
       <header class="page-header management-page-header">
         <p class="eyebrow">Course feedback</p>
         <h1>{{ summary.course_title }}</h1>
-        <p>{{ summary.academic_year }}年度　回答数 {{ summary.total_count }}件／集計対象 {{ summary.eligible_count }}件{% if summary.excluded_count %}／非受講者として除外 {{ summary.excluded_count }}件{% endif %}</p>
+        <p>{{ summary.academic_year }}年度　回答数 {{ summary.total_count }}件／集計対象 {{ summary.eligible_count }}件{% if summary.message_count %}／自由記述 {{ summary.message_count }}件{% endif %}{% if summary.excluded_count %}／非受講者として除外 {{ summary.excluded_count }}件{% endif %}</p>
       </header>
 
-      {% if not summary.summary_available %}<p class="feedback-caution">回答数が少ないため、平均と分布はまだ表示していません。集計対象が{{ summary.min_responses_for_summary }}件以上になると表示します。個別回答と要確認事項は確認できます。</p>{% endif %}
+      {% if not summary.summary_available and (summary.eligible_count or summary.excluded_count) %}<p class="feedback-caution">回答数が少ないため、平均と分布はまだ表示していません。集計対象が{{ summary.min_responses_for_summary }}件以上になると表示します。個別回答と要確認事項は確認できます。</p>{% endif %}
       {% for alert in summary.alerts %}<p class="feedback-caution">{{ alert }} 数値だけで問題と断定せず、個別回答や授業内容も確認してください。</p>{% endfor %}
 
       <nav class="feedback-jump" aria-label="ページ内メニュー">{% if summary.summary_available %}<a href="#learning">学習成果</a><a href="#instruction">指導・説明</a><a href="#materials">教材・課題</a><a href="#alignment">授業計画との一致</a><a href="#reality">授業実態</a>{% endif %}<a href="#attention">要確認</a><a href="#responses">個別回答</a></nav>
@@ -74,7 +74,7 @@
 
       <section id="responses" class="feedback-section"><p class="eyebrow">Responses</p><h2>個別回答</h2>
         <p>読み込んだすべての回答を1件ずつ表示します。「要確認」に抽出されていない回答や、集計対象外の非受講者回答も含まれます。</p>
-        <div class="feedback-response-list">{% for record in summary.records %}<a href="{{ url_for('feedback_response', response_id=record.response_id) }}"><strong>{{ record.timestamp or '日時なし' }}</strong><span>{% if record.attended %}集計対象{% else %}非受講者・集計対象外{% endif %}</span></a>{% endfor %}</div>
+        <div class="feedback-response-list">{% for record in summary.records %}<a href="{{ url_for('feedback_response', response_id=record.response_id) }}"><strong>{{ record.timestamp or '日時なし' }}</strong><span>{% if record.feedback_text %}自由記述{% elif record.attended %}集計対象{% else %}非受講者・集計対象外{% endif %}</span></a>{% endfor %}</div>
       </section>
 
       <section class="feedback-public-save"><div><h2>公開用集計</h2><p>回答数、学習成果の集計、難易度・課題量・授業形式の件数だけを専用JSONへ保存します。自由記述、個別回答、職員メモは含みません。</p></div><button class="button button--secondary" id="feedback-summary-button" data-course-id="{{ summary.course_id }}" data-academic-year="{{ summary.academic_year }}"{% if not summary.summary_available %} disabled{% endif %}>公開用データを保存</button><div id="feedback-summary-status" class="status" role="status" aria-live="polite"></div></section>

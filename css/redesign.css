@@ -150,7 +150,7 @@
   letter-spacing: -.6px;
 }
 .cv-shell .site-navigation { display: grid; gap: 4px; margin: 0; }
-.cv-shell .site-navigation > *, .cv-shell .preferences-trigger {
+.cv-shell :is(.site-navigation, .cv-secondary-navigation) > *, .cv-shell .preferences-trigger {
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -167,8 +167,9 @@
   text-align: start;
   cursor: pointer;
 }
-.cv-shell .site-navigation > :hover, .cv-shell .preferences-trigger:hover { background: var(--cv-hover); }
-.cv-shell .site-navigation > :is([aria-current="page"], [aria-pressed="true"]) {
+.cv-shell .cv-secondary-navigation > * { color: var(--cv-muted-text); }
+.cv-shell :is(.site-navigation, .cv-secondary-navigation) > :hover, .cv-shell .preferences-trigger:hover { background: var(--cv-hover); }
+.cv-shell :is(.site-navigation, .cv-secondary-navigation) > :is([aria-current="page"], [aria-pressed="true"]) {
   background: var(--cv-selected);
   color: var(--color-text);
   font-weight: 650;
@@ -374,8 +375,20 @@
   }
 }
 
-.cv-shell .school-week-compact .timetable-week-table :is(th, td) { padding: 3px 4px; }
-.cv-shell .school-week-compact .timetable-week-table td { height: auto; }
+.cv-shell .timetable-page:where([data-scope="school"]) .timetable-week-table :is(th, td) { padding: 3px 4px; }
+.cv-shell .timetable-page:where([data-scope="school"]) .timetable-week-table td { height: auto; }
+.cv-shell .timetable-page[data-scope="school"]:not(.school-week-compact) .timetable-week-table .timetable-entry {
+  min-height: 0;
+  padding: 3px 6px;
+}
+.cv-shell .timetable-page[data-scope="school"]:not(.school-week-compact) .timetable-week-table .timetable-entry__facts {
+  margin-top: 1px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.cv-shell .timetable-page[data-scope="school"]:not(.school-week-compact) .timetable-week-table .timetable-entry--compact + .timetable-entry--compact {
+  margin-top: 3px;
+}
 .cv-shell .school-week-compact .timetable-week-table .timetable-entry {
   display: block;
   min-height: 0;
@@ -771,11 +784,12 @@
   .cv-shell .site-navigation > * { flex: 1 1 0; min-width: 0; gap: 5px; justify-content: center; padding: 7px 4px; font-size: .6875rem; line-height: 1.3; }
   .cv-shell .site-navigation .cv-icon, .cv-shell .site-navigation .cv-icon svg { width: 16px; height: 16px; }
   .cv-sidebar-actions { display: flex; flex-wrap: wrap; gap: 8px; order: 0; }
-  .cv-shell :is(.cv-sidebar-actions .preferences-trigger, .cv-mobile-context) {
+  .cv-shell :is(.cv-sidebar-actions .preferences-trigger, .cv-secondary-navigation > *, .cv-mobile-context) {
     display: inline-flex; align-items: center; width: auto; gap: 5px; padding: 7px 9px;
     border-radius: var(--cv-radius); background: var(--cv-secondary); color: var(--color-text); font-size: .75rem;
   }
-  .cv-shell .cv-sidebar-actions .preferences-trigger .cv-icon { display: none; }
+  .cv-shell .cv-secondary-navigation > [aria-pressed="true"] { background: var(--cv-selected); }
+  .cv-shell .cv-sidebar-actions :is(.preferences-trigger, .cv-secondary-navigation) .cv-icon { display: none; }
   .cv-context { display: none; }
   .cv-context:is(.is-open, :has(.calendar-panel[open])) { display: block; max-width: 300px; }
   .cv-context .calendar-panel .panel-heading { display: flex; }

@@ -17,7 +17,8 @@
 - 前日/今日/翌日、前週/今週/翌週、`?date=YYYY-MM-DD`、`view=week`
 - 公開4ページ共通の外観（システム・ライト・ダーク）、表示密度、文字サイズ設定と端末内保存
 - 最初に個人時間割を表示し、PCは週、スマートフォンは日を標準とする。学校全体では週間表示を使い、月間カレンダーで選んだ日を含む週へ移動する。スマートフォンの週間表示では選んだ曜日を展開する
-- PCの学校全体の週間表は、授業名を中心にしたコンパクトな一覧で表示する。「授業情報を表示」で週内の教室・対象・講師・補足を展開できる
+- メインナビゲーションは「自分の時間割」と「授業を探す」。学校全体の時間割は、表示設定の近くにある補助ナビゲーションから開ける
+- PCの学校全体の週間表は、授業名を中心にしたコンパクトな一覧で表示する。「学年・教室を表示」で対象・教室・講師・補足を展開できる
 - desktop 週間表と mobile 曜日 accordion
 - course ID がある時間割 entry から授業詳細への link
 - `courses.html` の 57 授業表示、keyword search、分野・授業形式 filter
@@ -64,7 +65,7 @@
 ### Feedback management
 
 - public course から共通 Google Form への prefill link
-- Google Forms 回答 CSV の header 検証、UTF-8 読込、正規化、重複排除
+- Google Forms の自由記述回答・旧アンケート回答 CSV の header 検証、UTF-8 読込、正規化、重複排除
 - feedback input の `YYYY` / `YYYY年度` を正規化し、private/public data の授業年度を4桁 ASCII 数字で検証・保存
 - course/year 別 aggregate、非受講回答の集計除外
 - 個別回答、要確認 issue、status、職員 memo
@@ -225,9 +226,9 @@ Current executable artifact:
 
 - path: `tools/course-importer/dist/ClassView管理ツール.exe`
 - tracked: yes
-- rebuilt from implementation baseline: yes
-- size: 14,727,955 bytes
-- SHA-256: `C992AC0176842D366A87C3FCA0BEE22539A1EAE0797698C3B2B931596152EB2C`
+- rebuilt on 2026-12-02 for the v2 release
+- size: 14,727,402 bytes
+- SHA-256: `F1ED0E120E9E510CC6BE71862705C6E50A10FB0682BFC831D45653BD78D8605A`
 
 ## Known limitations
 

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ClassView 中間発表</title>
+    <link rel="stylesheet" href="presentation.css?v=2">
+    <script src="presentation.js?v=3" defer></script>
+  </head>
+  <body>
+    <div class="deck" id="deck">
+      <main class="slides" id="slides" aria-label="ClassView 中間発表">
+        <section class="slide cover" id="cover" data-label="表紙" aria-labelledby="cover-title">
+          <div class="slide-content cover-content">
+            <p class="section-label">中間発表</p>
+            <h1 id="cover-title" tabindex="-1">Class<span>View</span></h1>
+            <p class="cover-subtitle">授業選択・時間割管理支援サイト</p>
+          </div>
+        </section>
+
+        <section class="slide" id="background" data-label="制作背景" aria-labelledby="background-title" hidden>
+          <div class="slide-content">
+            <p class="section-label">制作背景</p>
+            <h2 id="background-title" tabindex="-1">履修を決めるときに<wbr>困ったこと</h2>
+            <dl class="problem-list">
+              <div><dt>授業名</dt><dd>何を学び、どんな活動をするのかが見えにくい。</dd></div>
+              <div><dt>シラバス</dt><dd>自分に合う授業かを判断する材料が限られていた。</dd></div>
+              <div><dt>時間割</dt><dd>全体の表から自分の授業を見つけるのに手間がかかった。</dd></div>
+            </dl>
+          </div>
+        </section>
+
+        <section class="slide" id="purpose" data-label="ClassViewとは" aria-labelledby="purpose-title" hidden>
+          <div class="slide-content">
+            <p class="section-label">ClassViewとは</p>
+            <h2 id="purpose-title" tabindex="-1">授業選びから、<wbr>毎日の時間割まで</h2>
+            <p class="lead">気になる授業を探して検討し、選んだ授業を自分の時間割にまとめるサイトです。</p>
+            <ol class="student-flow" aria-label="ClassViewの利用の流れ">
+              <li>授業を知る <span aria-hidden="true">→</span></li>
+              <li>授業を選ぶ <span aria-hidden="true">→</span></li>
+              <li>個人時間割を作る <span aria-hidden="true">→</span></li>
+              <li>日常的に利用する</li>
+            </ol>
+          </div>
+        </section>
+
+        <section class="slide" id="demo" data-label="実演" aria-labelledby="demo-title" hidden>
+          <div class="slide-content demo-intro">
+            <p class="section-label">実演</p>
+            <h2 id="demo-title" tabindex="-1">気になる授業を調べて<wbr>授業を選ぶ</h2>
+            <ol class="demo-flow" aria-label="実演の流れ">
+              <li>週の予定と授業詳細を確認</li>
+              <li>検索・絞り込みで候補を探す</li>
+              <li>履修を選び、自分の時間割を確認</li>
+            </ol>
+            <div class="demo-actions">
+              <button class="primary-button" type="button" id="start-demo">ClassViewを開く</button>
+              <button type="button" id="start-local-demo">オフラインで開く</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide" id="progress" data-label="現在の進捗と今後" aria-labelledby="progress-title" hidden>
+          <div class="slide-content">
+            <h2 id="progress-title" tabindex="-1">現在の進捗と今後</h2>
+            <div class="progress-columns">
+              <section>
+                <h3>実装済み</h3>
+                <ul>
+                  <li>授業検索・詳細・フィードバック</li>
+                  <li>履修選択・個人時間割</li>
+                  <li>管理ツールでExcelを読み込み・確認・保存</li>
+                </ul>
+              </section>
+              <section>
+                <h3>今後の作業</h3>
+                <ul>
+                  <li>学校提供のExcelで正式な時間割を更新</li>
+                  <li>正式なシラバスに沿って授業情報を整備</li>
+                  <li>学期・所属組の情報を整備</li>
+                </ul>
+              </section>
+            </div>
+            <p class="progress-note">実演に使用した時間割は、学校のPDFに掲載された2026年11月30日〜12月6日の1週分です。</p>
+          </div>
+        </section>
+
+        <section class="slide closing" id="closing" data-label="最後" aria-labelledby="closing-title" hidden>
+          <div class="slide-content">
+            <p class="section-label">ClassView</p>
+            <h2 id="closing-title" tabindex="-1">学ぶ内容が分かると、<br>自分に合う授業を選べる</h2>
+            <p class="lead">選んだ授業は、そのまま毎日の時間割に。</p>
+          </div>
+        </section>
+      </main>
+
+      <nav class="deck-controls" aria-label="スライド操作">
+        <button class="jump-button" type="button" id="open-jump" aria-haspopup="dialog" aria-controls="slide-picker">
+          <span id="slide-position">01 / 06</span><span id="slide-label">表紙</span><span class="chevron" aria-hidden="true"></span>
+        </button>
+        <div class="control-actions">
+          <button type="button" id="previous-slide" aria-label="前のスライド">前へ</button>
+          <button type="button" id="next-slide" aria-label="次のスライド">次へ</button>
+          <button type="button" data-fullscreen>全画面</button>
+        </div>
+      </nav>
+    </div>
+
+    <section class="demo-stage" id="demo-stage" aria-label="ClassView 実演" hidden>
+      <header class="demo-tools">
+        <button type="button" id="return-to-slide">スライドに戻る</button>
+        <button type="button" data-fullscreen>全画面</button>
+      </header>
+      <iframe id="classview-demo" title="ClassView 実演"></iframe>
+    </section>
+
+    <dialog class="slide-picker" id="slide-picker" aria-labelledby="picker-title">
+      <div class="picker-heading">
+        <h2 id="picker-title">スライド一覧</h2>
+        <form method="dialog"><button type="submit">閉じる</button></form>
+      </div>
+      <ol id="slide-options"></ol>
+    </dialog>
+    <p class="fullscreen-status" id="fullscreen-status" role="status"></p>
+  </body>
+</html>

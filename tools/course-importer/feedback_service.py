@@ -25,7 +25,7 @@ from feedback_config import (
     FIELD_LABELS,
     FREE_TEXT_KEYS,
     ISSUE_STATUSES,
-    OPTIONAL_COLUMNS,
+    MESSAGE_COLUMNS,
     REQUIRED_COLUMNS,
 )
 from importer import ImporterError
@@ -199,8 +199,10 @@ class FeedbackService:
                     mapping[key] = matches[0]
                     matched_by[key] = source
                     break
-        missing_required = [key for key in REQUIRED_COLUMNS if key not in mapping]
-        missing_optional = [key for key in OPTIONAL_COLUMNS if key not in mapping]
+        required = MESSAGE_COLUMNS if "feedback_text" in mapping else REQUIRED_COLUMNS
+        missing_required = [key for key in required if key not in mapping]
+        has_survey = "attended" in mapping or "feedback_text" not in mapping
+        missing_optional = [key for key in FREE_TEXT_KEYS if key not in mapping] if has_survey else []
         return {
             "mapping": mapping,
             "matched_by": matched_by,
@@ -248,7 +250,7 @@ class FeedbackService:
             source_value = source.get(mapping[key], "") if key in mapping else ""
             raw[key] = (
                 self._feedback_text(source_value)
-                if key in FREE_TEXT_KEYS
+                if key in (*FREE_TEXT_KEYS, "feedback_text")
                 else self._canonical_text(source_value)
             )
         if not any(raw.values()):
@@ -291,19 +293,41 @@ class FeedbackService:
                 f"{row_number}行目：授業名が現在の登録内容「{registered_title}」と一致していません。授業IDを基準に登録しました。"
             )
         attended = self._clean(raw["attended"])
-        if attended not in CHOICE_OPTIONS["attended"]:
-            raise FeedbackError(
-                f"{row_number}行目の受講確認に想定外の回答があります。",
-                code="invalid_attendance",
-            )
         record: dict[str, Any] = {
             "timestamp": raw["timestamp"],
             "course_id": course_id,
             "course_title": registered_title,
             "reported_course_title": csv_title,
             "academic_year": academic_year,
-            "attended": attended == "はい",
         }
+        if "feedback_text" in mapping and not attended:
+            if not raw["feedback_text"]:
+                raise FeedbackError(
+                    f"{row_number}行目の「{FIELD_LABELS['feedback_text']}」が空です。",
+                    code="missing_required_answer",
+                )
+            record["attended"] = None
+            record["feedback_text"] = raw["feedback_text"]
+        else:
+            self._add_survey_answers(record, raw, row_number)
+        response_basis = record.copy()
+        # Keep existing response IDs stable while storing the original line breaks.
+        for key in (*FREE_TEXT_KEYS, "feedback_text"):
+            if key in response_basis:
+                response_basis[key] = self._canonical_text(response_basis[key])
+        record["response_id"] = hashlib.sha256(
+            json.dumps(response_basis, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest()
+        return record, warnings
+
+    def _add_survey_answers(self, record: dict[str, Any], raw: dict[str, str], row_number: int) -> None:
+        attended = self._clean(raw["attended"])
+        if attended not in CHOICE_OPTIONS["attended"]:
+            raise FeedbackError(
+                f"{row_number}行目の受講確認に想定外の回答があります。",
+                code="invalid_attendance",
+            )
+        record["attended"] = attended == "はい"
         for key in DIRECT_SCALE_KEYS:
             record[key] = self._scale(self._clean(raw[key]), row_number, FIELD_LABELS[key])
         for key, options in CONDITIONAL_SCALE_OPTIONS.items():
@@ -353,15 +377,6 @@ class FeedbackService:
                     f"{row_number}行目の授業形式が空です。",
                     code="missing_required_answer",
                 )
-        response_basis = {key: record[key] for key in sorted(record) if key != "response_id"}
-        # Keep the pre-existing response ID algorithm stable even though newly
-        # stored free text now retains the student's original line breaks.
-        for key in FREE_TEXT_KEYS:
-            response_basis[key] = self._canonical_text(response_basis[key])
-        record["response_id"] = hashlib.sha256(
-            json.dumps(response_basis, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
-        ).hexdigest()
-        return record, warnings
 
     def import_csv(self, stream: BinaryIO, filename: str, content_length: int | None = None) -> dict[str, Any]:
         if content_length is not None and content_length > FEEDBACK_SETTINGS["max_file_bytes"]:
@@ -558,7 +573,8 @@ class FeedbackService:
             "academic_year": academic_year,
             "total_count": len(records),
             "eligible_count": len(eligible),
-            "excluded_count": len(records) - len(eligible),
+            "excluded_count": sum(record.get("attended") is False for record in records),
+            "message_count": sum(bool(record.get("feedback_text")) for record in records),
             "summary_available": len(eligible) >= FEEDBACK_SETTINGS["min_responses_for_summary"],
             "min_responses_for_summary": FEEDBACK_SETTINGS["min_responses_for_summary"],
             "scale_groups": scale_groups,
@@ -657,7 +673,7 @@ class FeedbackService:
         public_group = {
             "courseId": course_id,
             "academicYear": academic_year,
-            "responseCount": summary["total_count"],
+            "responseCount": summary["total_count"] - summary["message_count"],
             "eligibleResponseCount": summary["eligible_count"],
             "learningOutcomes": {
                 item["key"]: {"count": item["count"], "average": item["average"], "distribution": item["distribution"]}

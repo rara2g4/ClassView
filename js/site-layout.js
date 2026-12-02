@@ -98,9 +98,9 @@
   }
 
   function rememberSchedule(personalView) {
-    brand.href = scheduleUrl();
-    writeTab(scheduleStateKey, brand.href);
+    writeTab(scheduleStateKey, scheduleUrl());
     writeTab(personalViewKey, personalView);
+    brand.href = scheduleUrl("personal");
   }
 
   let followedKey;
@@ -144,7 +144,6 @@
   if (params.get("from") === "catalog") courses.setAttribute("aria-current", "page");
   links.replaceChildren(
     destination("personal-mode-button", "personal", "自分の時間割"),
-    destination("school-mode-button", "school", "学校全体の時間割"),
     labelled(courses, "search", "授業を探す"),
   );
   labelled(settings, "settings", "表示設定");
@@ -152,10 +151,13 @@
   const shell = element("div", "cv-shell");
   const context = element("div", "cv-context");
   const actions = element("div", "cv-sidebar-actions");
+  const secondaryNavigation = element("nav", "cv-secondary-navigation");
+  secondaryNavigation.setAttribute("aria-label", "補助ナビゲーション");
+  secondaryNavigation.append(destination("school-mode-button", "school", "学校全体の時間割"));
   const support = element("div", "cv-support");
   sidebar.replaceChildren(brand, links, actions, context, support);
-  actions.append(settings);
-  brand.href = scheduleUrl();
+  actions.append(secondaryNavigation, settings);
+  brand.href = scheduleUrl("personal");
   sidebar.before(shell);
   shell.append(sidebar, root);
   document.documentElement.classList.add("classview-v2");

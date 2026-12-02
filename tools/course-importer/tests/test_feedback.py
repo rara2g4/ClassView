@@ -15,7 +15,7 @@ REPO_ROOT = TOOL_ROOT.parents[1]
 sys.path.insert(0, str(TOOL_ROOT))
 
 from app import create_app  # noqa: E402
-from feedback_config import FEEDBACK_COLUMNS  # noqa: E402
+from feedback_config import FEEDBACK_COLUMNS, MESSAGE_COLUMNS  # noqa: E402
 from feedback_service import FeedbackError, FeedbackService  # noqa: E402
 from importer import CourseImporter  # noqa: E402
 
@@ -89,7 +89,10 @@ class FeedbackServiceTests(unittest.TestCase):
     @staticmethod
     def csv_bytes(rows, *, omit=(), extra=False, header_overrides=None):
         header_overrides = header_overrides or {}
-        keys = [key for key in FEEDBACK_COLUMNS if key not in omit]
+        keys = [
+            key for key in FEEDBACK_COLUMNS
+            if key not in omit and (key != "feedback_text" or any(key in row for row in rows))
+        ]
         output = io.StringIO(newline="")
         headers = [
             header_overrides.get(key, str(FEEDBACK_COLUMNS[key]["canonical"]))
@@ -224,6 +227,46 @@ class FeedbackServiceTests(unittest.TestCase):
         )
         self.assertEqual(result["added"], 0)
         self.assertEqual(result["duplicates"], 1)
+
+    def test_message_only_csv_appears_in_private_response_view(self):
+        original = "説明が分かりやすかったです。\n  <script>の扱いも学べました。"
+        row = {key: self.base_row(feedback_text=original)[key] for key in MESSAGE_COLUMNS}
+        survey_columns = set(FEEDBACK_COLUMNS) - set(MESSAGE_COLUMNS)
+        result = self.import_rows([row], omit=survey_columns)
+        self.assertEqual(result["added"], 1)
+        self.assertEqual(result["warnings"], [])
+        record = self.service._load_store()["records"][0]
+        self.assertEqual(record["feedback_text"], original)
+        self.assertIsNone(record["attended"])
+        self.application = create_app(self.repo, self.work)
+        self.application.config.update(TESTING=True)
+        client = self.application.test_client()
+        course = client.get("/feedback/course/web-programming/2026").get_data(as_text=True)
+        self.assertIn("自由記述 1件", course)
+        self.assertNotIn("非受講者として除外", course)
+        page = client.get(f"/feedback/response/{record['response_id']}")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn("&lt;script&gt;の扱いも学べました。", page.get_data(as_text=True))
+        self.assertNotIn("受講背景・学習成果", page.get_data(as_text=True))
+        with self.assertRaises(FeedbackError) as caught:
+            self.import_rows([{**row, "feedback_text": "  "}], omit=survey_columns)
+        self.assertEqual(caught.exception.code, "missing_required_answer")
+
+    def test_mixed_csv_preserves_legacy_ids_and_excludes_messages_from_public_summary(self):
+        legacy = [self.base_row(timestamp=str(index)) for index in range(3)]
+        self.import_rows(legacy)
+        message_source = self.base_row(timestamp="new", feedback_text="次回もこの例題を扱ってほしいです。")
+        message = {key: message_source[key] for key in MESSAGE_COLUMNS}
+        result = self.import_rows([*legacy, message])
+        self.assertEqual((result["added"], result["duplicates"]), (1, 3))
+        self.assertEqual(self.import_rows([*legacy, message])["duplicates"], 4)
+        summary = self.service.aggregate("web-programming", "2026")
+        self.assertEqual((summary["total_count"], summary["eligible_count"], summary["excluded_count"]), (4, 3, 0))
+        self.assertEqual(summary["message_count"], 1)
+        self.service.save_public_summary("web-programming", "2026")
+        published = self.service.public_path.read_text(encoding="utf-8")
+        self.assertNotIn(message["feedback_text"], published)
+        self.assertEqual(json.loads(published)["courses"][0]["responseCount"], 3)
 
     def test_missing_required_column_api_returns_foldable_diagnostic(self):
         self.application = create_app(self.repo, self.work)
