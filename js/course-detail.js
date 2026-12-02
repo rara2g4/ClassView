@@ -2,30 +2,19 @@
   "use strict";
 
   const searchParams = new URLSearchParams(window.location.search);
-  const demoMode = searchParams.get("demo") === "1";
+  const site = globalThis.ClassViewLayout;
   // 現在のHTMLファイルを基準に解決するため、GitHub Pagesの
   // リポジトリ名付きURL（/ClassView/）でも正しい場所を参照します。
   const COURSES_DATA_URL = new URL(
-    demoMode ? "./data/demo/courses.json" : "./data/courses.json",
+    "./data/courses.json",
     document.baseURI,
   );
   const root = document.querySelector("#course");
-  const personalReturnUrl = (() => {
-    if (searchParams.get("from") !== "personal") return "";
-    const value = searchParams.get("return");
-    if (!value) return "";
-    try {
-      const url = new URL(value, window.location.href);
-      const validPage = /\/(?:index|timetable)\.html$/.test(url.pathname) || url.pathname.endsWith("/");
-      if (url.origin !== window.location.origin || !validPage) return "";
-      return `${url.pathname}${url.search}${url.hash}`;
-    } catch (_error) {
-      return "";
-    }
-  })();
-  const courseListUrl = personalReturnUrl ||
-    document.querySelector(".back-link")?.getAttribute("href") || "courses.html";
-  const returnLabel = personalReturnUrl ? "履修選択へ戻る" : "授業一覧へ戻る";
+  const returnSource = searchParams.get("from");
+  const returnUrl = site.returnPage(returnSource)?.href;
+  const courseListUrl = returnUrl || "courses.html";
+  const returnLabel = returnUrl && returnSource === "personal" ? "履修選択へ戻る" :
+    returnUrl && returnSource === "timetable" ? "時間割に戻る" : "授業一覧へ戻る";
 
   const hasText = (value) =>
     typeof value === "string" && value.trim().length > 0;
@@ -39,44 +28,244 @@
 
   const createCourseHeader = (course) => {
     const header = element("header", "course-header");
-    if (demoMode) header.append(element("p", "course-demo-label", "デモデータ"));
     header.append(element("h1", "", course.title || "授業詳細"));
-
-    if (hasText(course.summary)) {
-      header.append(element("p", "course-summary", course.summary));
+    const metadata = [course.category, course.classStyle].filter(hasText);
+    if (metadata.length) {
+      const meta = element("p", "cv-detail-meta", metadata.join("　・　"));
+      if (hasText(course.category)) meta.dataset.tone = site.courseTone(course.category);
+      header.append(meta);
     }
+    return header;
+  };
 
+  const createFact = (label, value, wide = false) => {
+    const item = element("div", `course-facts__item course-facts__item--${wide ? "wide" : "compact"}`);
+    item.append(element("dt", "", label), element("dd", "", value));
+    return item;
+  };
+
+  const createCourseFacts = (course) => {
     const academicYear = hasText(course.academicYear)
       ? course.academicYear.trim().endsWith("年度")
         ? course.academicYear.trim()
         : `${course.academicYear.trim()}年度`
       : "";
     const facts = [
-      { label: "分野", value: course.category },
-      { label: "対象学年", value: course.grade },
-      { label: "年度", value: academicYear },
       { label: "講師", value: course.instructor },
+      { label: "対象学年", value: course.grade },
       { label: "授業形式", value: course.classStyle },
       { label: "区分", value: course.courseType },
+      { label: "年度", value: academicYear },
       ...(globalThis.ClassViewCourseMeasurements?.facts(course) || []),
       { label: "前提知識", value: course.prerequisites, wide: true },
     ].filter(({ value }) => hasText(value));
+    const list = element("dl", "course-facts");
+    facts.forEach(({ label, value, wide }) => list.append(createFact(label, value, wide)));
+    return list;
+  };
 
-    if (facts.length) {
-      const list = element("dl", "course-facts");
-      facts.forEach(({ label, value, wide = false }) => {
-        const layoutClass = wide
-          ? "course-facts__item--wide"
-          : "course-facts__item--compact";
-        const item = element("div", `course-facts__item ${layoutClass}`);
-        item.append(element("dt", "", label));
-        item.append(element("dd", "", value));
-        list.append(item);
-      });
-      header.append(list);
+  const parseDate = (key) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(key || "")) return null;
+    const date = new Date(`${key}T00:00:00Z`);
+    return !Number.isNaN(+date) && date.toISOString().slice(0, 10) === key ? date : null;
+  };
+  const dateKey = (date) => date.toISOString().slice(0, 10);
+  const shiftDate = (date, offset) => new Date(+date + offset * 86400000);
+  const formatDate = new Intl.DateTimeFormat("ja-JP", {
+    year: "numeric", month: "numeric", day: "numeric", weekday: "short", timeZone: "UTC",
+  });
+  const weekdays = "日月火水木金土";
+  const textList = (values) => (Array.isArray(values) ? values.filter(hasText) : []);
+
+  const readPresentationFacts = async (read, manifest, courseId) => {
+    if (manifest.academicYear !== "2026" || manifest.termPeriods?.length || manifest.homerooms?.length) return null;
+    const source = await read("../presentation-enrollment.json", manifest.version);
+    const start = parseDate(source.sourcePeriod?.startDate);
+    const end = parseDate(source.sourcePeriod?.endDate);
+    if (source.schemaVersion !== 1 || source.timetableVersion !== manifest.version ||
+        !start || !end || start > end || !source.days || typeof source.days !== "object") return null;
+    const rows = [];
+    for (const [key, entries] of Object.entries(source.days).sort(([a], [b]) => a.localeCompare(b))) {
+      const date = parseDate(key);
+      if (!date || date < start || date > end || !Array.isArray(entries)) continue;
+      for (const entry of entries) {
+        if (entry.kind === "class" && entry.courseId === courseId && Number.isInteger(entry.period)) {
+          rows.push({ key, entry });
+        }
+      }
     }
+    if (!rows.length) return null;
+    const timing = await read("periods.json", manifest.version).catch(() => null);
+    return { start, end, rows, periods: timing?.periods };
+  };
 
-    return header;
+  const readTimetableFacts = async (courseId) => {
+    const directory = new URL("./data/timetable/", document.baseURI);
+    const read = async (name, version) => {
+      const url = new URL(name, directory);
+      if (version) url.searchParams.set("v", version);
+      const response = await fetch(url, { cache: version ? "default" : "no-cache" });
+      if (!response.ok) throw new Error(`HTTP ${response.status}: ${name}`);
+      return response.json();
+    };
+    const manifest = await read("manifest.json");
+    if (!Array.isArray(manifest.months) || !hasText(manifest.version)) throw new Error("Invalid timetable manifest");
+    const months = manifest.months.filter((month) => /^\d{4}-(?:0[1-9]|1[0-2])$/.test(month)).sort();
+    const requested = ["personal", "timetable"].includes(returnSource) && returnUrl
+      ? parseDate(searchParams.get("date")) : null;
+    const requestedEntry = requested && searchParams.get("entry");
+    const viewed = requested || parseDate(new URL(site.scheduleUrl()).searchParams.get("date"));
+    const monday = viewed && shiftDate(viewed, -((viewed.getUTCDay() + 6) % 7));
+    const start = requested ? dateKey(requested) : monday ? dateKey(monday) : months.at(-1) || "";
+    const end = requested ? start : monday ? dateKey(shiftDate(monday, 6)) : `${start}-31`;
+    const includedMonths = months.filter((month) => month >= start.slice(0, 7) && month <= end.slice(0, 7));
+    const [outcomes, presentation] = await Promise.all([
+      Promise.allSettled(includedMonths.map(async (month) => {
+        const data = await read(`${month}.json`, manifest.version);
+        if (data?.yearMonth !== month || !data.days || typeof data.days !== "object") throw new Error("Invalid timetable month");
+        return data.days;
+      })),
+      readPresentationFacts(read, manifest, courseId).catch(() => null),
+    ]);
+    const homerooms = new Map((manifest.homerooms || []).map(({ id, label }) => [id, label]));
+    const rows = [];
+    for (const outcome of outcomes) {
+      if (outcome.status !== "fulfilled") continue;
+      for (const [key, entries] of Object.entries(outcome.value)) {
+        if (key < start || key > end || !parseDate(key) || !Array.isArray(entries)) continue;
+        entries.filter((entry) => entry.kind === "class" && entry.courseId === courseId &&
+          (!requestedEntry || entry.entryId === requestedEntry)).forEach((entry) => {
+          rows.push({ key, entry });
+        });
+      }
+    }
+    const selectedCandidates = !rows.length && requested && returnSource === "personal"
+      ? presentation?.rows.filter(({ key, entry }) => key === start && (!requestedEntry || entry.entryId === requestedEntry))
+      : [];
+    if (selectedCandidates?.length) rows.push(...selectedCandidates);
+    return { rows: rows.sort((a, b) => a.key.localeCompare(b.key) || a.entry.period - b.entry.period),
+      presentation, homerooms, requested, failed: outcomes.some(({ status }) => status === "rejected"),
+      label: selectedCandidates?.length ? "PDF掲載の履修候補（発表用）" : requested ? formatDate.format(requested)
+        : monday ? `${formatDate.format(monday)}からの1週間`
+          : start ? `${start.replace("-", "年")}月の登録分` : "" };
+  };
+
+  const formatPeriods = (entries) => {
+    const ranges = [];
+    for (const period of [...new Set(entries.map(({ period }) => period))].sort((a, b) => a - b)) {
+      const last = ranges.at(-1);
+      if (last && period === last[1] + 1) last[1] = period;
+      else ranges.push([period, period]);
+    }
+    return ranges.map(([first, last]) => first === last ? `${first}限` : `${first}〜${last}限`).join("・");
+  };
+
+  const createPresentationSummary = ({ start, end, rows, periods }) => {
+    const byDate = new Map();
+    const byWeekday = new Map();
+    for (const { key, entry } of rows) {
+      if (!byDate.has(key)) byDate.set(key, []);
+      byDate.get(key).push(entry);
+      const weekday = parseDate(key).getUTCDay();
+      if (!byWeekday.has(weekday)) byWeekday.set(weekday, []);
+      byWeekday.get(weekday).push(entry);
+    }
+    const section = element("section", "cv-detail-summary cv-presentation-summary");
+    const heading = element("h2", "", "開講の概要");
+    heading.id = "presentation-offerings";
+    const facts = element("dl", "cv-presentation-summary__facts");
+    const sortedDays = [...byWeekday].sort(([a], [b]) => ((a + 6) % 7) - ((b + 6) % 7));
+    const slots = sortedDays.map(([weekday, entries]) =>
+      `${weekdays[weekday]}曜${formatPeriods(entries)}`).join(" / ");
+    const periodNumbers = [...new Set(rows.map(({ entry }) => entry.period))].sort((a, b) => a - b);
+    const hours = periodNumbers.flatMap((period) => {
+      const time = periods?.[period];
+      return hasText(time?.start) && hasText(time?.end) ? [`${period}限 ${time.start}〜${time.end}`] : [];
+    }).join(" / ");
+    const valuesFor = (field) => [...new Set(rows.flatMap(({ entry }) => textList(entry[field])))].join("・");
+    facts.append(createFact("掲載曜日・時限", slots));
+    if (hours) facts.append(createFact("授業時間", hours));
+    const rooms = valuesFor("rooms");
+    const notes = valuesFor("notes");
+    if (rooms) facts.append(createFact("教室・開催場所", rooms));
+    if (notes) facts.append(createFact("時間割の補足", notes));
+
+    const dates = element("details", "cv-presentation-summary__dates");
+    dates.append(element("summary", "", `掲載日を確認（${byDate.size}日）`));
+    const list = element("ul", "content-list");
+    for (const [key, entries] of byDate) {
+      const time = element("time", "", formatDate.format(parseDate(key)));
+      time.dateTime = key;
+      const item = element("li");
+      // Keep the room and notes attached to the periods where they actually appear.
+      const byDetails = new Map();
+      for (const entry of entries) {
+        const label = [...textList(entry.rooms), ...textList(entry.notes)].join("・");
+        if (!byDetails.has(label)) byDetails.set(label, []);
+        byDetails.get(label).push(entry);
+      }
+      const descriptions = [...byDetails].map(([label, group]) =>
+        label ? `${formatPeriods(group)}（${label}）` : formatPeriods(group));
+      item.append(time, document.createTextNode(`　${descriptions.join(" / ")}`));
+      list.append(item);
+    }
+    dates.append(list);
+    section.append(heading, element("p", "cv-offering-range",
+      `発表用時間割の掲載分（${formatDate.format(start)}〜${formatDate.format(end)}）`), facts, dates);
+    return section;
+  };
+
+  const renderTimetableFacts = async (section, courseId, showPresentation) => {
+    section.setAttribute("aria-busy", "true");
+    section.replaceChildren(element("p", "loading", "開講情報を読み込んでいます。"));
+    let data;
+    try { data = await readTimetableFacts(courseId); }
+    catch { data = { rows: [], failed: true }; }
+    if (data.presentation) showPresentation(data.presentation);
+    const panel = section.parentElement;
+    panel.hidden = Boolean(data.presentation && !data.rows.length && !data.failed);
+    panel.open = !data.presentation || Boolean(data.requested || data.failed);
+    section.replaceChildren();
+    if (data.label) section.append(element("p", "cv-offering-range", data.label));
+    let more;
+    for (const [index, { key, entry }] of data.rows.entries()) {
+      if (index === 4) {
+        more = element("details", "cv-offering-more");
+        more.append(element("summary", "", `残り${data.rows.length - index}件の開講情報`));
+        section.append(more);
+      }
+      const item = element("div", "cv-offering");
+      item.append(element("h3", "", `${formatDate.format(parseDate(key))} ${entry.period}限${entry.status === "tentative" ? "（予定）" : ""}`));
+      const grades = Array.isArray(entry.grades) ? entry.grades.filter(Number.isInteger) : [];
+      const groups = textList(entry.groupTags);
+      const homerooms = textList(entry.homeroomIds).map((id) => data.homerooms.get(id)).filter(hasText);
+      const audience = [grades.length ? `${grades.join("・")}年` : entry.gradeRaw,
+        homerooms.join("・"), groups.join("・")].filter(hasText);
+      const list = element("dl", "course-facts");
+      for (const [label, value] of [
+        ["教室", textList(entry.rooms).join("・")],
+        ["対象", [...new Set(audience)].join(" / ")],
+        ["担当", textList(entry.instructors).join("・")],
+        ["補足", textList(entry.notes).join("・")],
+      ]) {
+        if (value) list.append(createFact(label, value));
+      }
+      item.append(list);
+      (more || section).append(item);
+    }
+    if (data.failed) {
+      section.append(element("p", "error-message", data.rows.length
+        ? "一部の開講情報を取得できませんでした。" : "開講情報を取得できませんでした。"));
+      const retry = element("button", "cv-secondary", "開講情報を再試行");
+      retry.type = "button";
+      retry.addEventListener("click", () => { void renderTimetableFacts(section, courseId, showPresentation); });
+      section.append(retry);
+    } else if (!data.rows.length) {
+      const link = element("a", "text-link", "時間割で確認");
+      link.href = site.scheduleUrl();
+      section.append(element("p", "cv-offering-range", "この期間に開講情報は登録されていません。"), link);
+    }
+    section.setAttribute("aria-busy", "false");
   };
 
   const createPrimaryInfo = (course) => {
@@ -204,14 +393,13 @@
     return section;
   };
 
-  const createSupplementaryInfo = (course, works = []) => {
+  const createSupplementaryInfo = (course) => {
     const shortSections = [
       createListSection("主な学習内容", course.topics),
       createListSection("使用するソフトウェアや教材", course.tools),
     ].filter(Boolean);
     const fullWidthSections = [
       createListSection("課題や制作物の例", course.assignments),
-      globalThis.ClassViewWorks?.createSection(works),
       createScheduleSection(course.schedule),
       createImageSection(course.images),
     ].filter(Boolean);
@@ -234,7 +422,7 @@
   const createReturnLink = (withArrow = false) => {
     const link = element("a", "text-link");
     link.href = courseListUrl;
-    link.dataset.courseReturn = personalReturnUrl ? "personal" : "catalog";
+    link.dataset.courseReturn = returnUrl ? returnSource : "catalog";
 
     if (withArrow) {
       const arrow = element("span", "", "←");
@@ -247,15 +435,14 @@
     return link;
   };
 
-  const createBottomNavigation = () => {
-    const navigation = element("nav", "course-bottom-navigation");
-    navigation.setAttribute("aria-label", "授業詳細ページの末尾");
+  const createReturnNavigation = () => {
+    const navigation = element("nav", "cv-detail-back");
+    navigation.setAttribute("aria-label", "元の画面に戻る");
     navigation.append(createReturnLink(true));
     return navigation;
   };
 
   const createFeedbackSection = (course) => {
-    if (demoMode) return null;
     const feedback = globalThis.ClassViewFeedback;
     if (!feedback?.config?.enabled) return null;
 
@@ -280,7 +467,7 @@
       element(
         "p",
         "course-feedback__description",
-        "今後の授業改善やClassViewの情報改善に役立てるため、実際に授業を受講した方からフィードバックを募集しています。"
+        "授業について、先生に伝えたいことを一言から送れます。"
       )
     );
 
@@ -296,28 +483,75 @@
     return section;
   };
 
-  const renderCourse = (course, works = []) => {
+  const renderCourse = (course, sample) => {
+    const lesson = sample || course;
     const fragment = document.createDocumentFragment();
-    fragment.append(createCourseHeader(course));
+    fragment.append(createReturnNavigation(), createCourseHeader(course));
+    const layout = element("div", "cv-detail-grid");
+    const prose = element("article", "cv-detail-article");
+    const details = element("aside", "cv-detail-info");
+    const facts = createCourseFacts(course);
+    details.append(element("h2", "", "基本情報"), facts);
+    const offering = element("details", "cv-offering-section");
+    offering.open = true;
+    const offeringSummary = element("summary");
+    offeringSummary.append(element("h2", "", "時間割での開講情報"));
+    const offeringContent = element("div", "cv-offering-content");
+    offering.append(offeringSummary, offeringContent);
+    details.append(offering);
+    if (sample) {
+      prose.append(element("p", "cv-detail-sample-note", "授業紹介は架空の参考例です。"));
+    }
+    if (hasText(lesson.summary)) {
+      const summary = element("section", "cv-detail-summary");
+      summary.append(element("h2", "", "授業概要"), element("p", "course-summary", lesson.summary));
+      prose.append(summary);
+    }
 
-    const primary = createPrimaryInfo(course);
-    if (primary) fragment.append(primary);
+    const primary = createPrimaryInfo(lesson);
+    if (primary) prose.append(primary);
 
-    const suitableFor = createSuitableForSection(course.suitableFor);
-    if (suitableFor) fragment.append(suitableFor);
+    const presentationPlaceholder = element("div");
+    prose.append(presentationPlaceholder);
+    const suitableFor = createSuitableForSection(lesson.suitableFor);
+    if (suitableFor) prose.append(suitableFor);
 
-    const supplementary = createSupplementaryInfo(course, works);
-    if (supplementary) fragment.append(supplementary);
+    const supplementary = createSupplementaryInfo(lesson);
+    if (supplementary) prose.append(supplementary);
 
+    const worksPlaceholder = element("div");
+    prose.append(worksPlaceholder);
     const feedback = createFeedbackSection(course);
-    if (feedback) fragment.append(feedback);
-
-    fragment.append(createBottomNavigation());
+    if (feedback) prose.append(feedback);
+    layout.append(details, prose);
+    fragment.append(layout);
+    if (prose.querySelectorAll("section").length >= 4) {
+      const back = createReturnLink(true);
+      back.removeAttribute("data-course-return");
+      prose.append(element("div", "cv-detail-back cv-detail-back--end"));
+      prose.lastElementChild.append(back);
+    }
 
     root.setAttribute("aria-busy", "false");
     root.replaceChildren(fragment);
     document.body.classList.add("course-page-ready");
-    document.title = `${course.title || "授業詳細"} | ClassView`;
+    document.title = `${course.title || "授業詳細"}${sample ? "（参考例）" : ""} | ClassView`;
+    const updateContents = () => site.showDetailContents(
+      [...prose.querySelectorAll("h2:not(.visually-hidden), h3:not(.visually-hidden)")],
+    );
+    updateContents();
+    void renderTimetableFacts(offeringContent, course.id, (data) => {
+      presentationPlaceholder.replaceChildren(createPresentationSummary(data));
+      updateContents();
+    });
+    const works = globalThis.ClassViewWorks;
+    void works?.loadForCourse(course).then((items) => {
+      const section = works.createSection(items);
+      if (section) {
+        worksPlaceholder.replaceWith(section);
+        updateContents();
+      } else worksPlaceholder.remove();
+    }).catch(() => worksPlaceholder.remove());
   };
 
   const renderNotFound = () => {
@@ -338,6 +572,14 @@
     section.append(
       element("p", "error-message", "時間をおいて再度お試しください。")
     );
+    const retry = element("button", "cv-secondary", "再試行");
+    retry.type = "button";
+    retry.addEventListener("click", () => {
+      retry.disabled = true;
+      root.setAttribute("aria-busy", "true");
+      void loadCourse();
+    });
+    section.append(retry);
     section.append(createReturnLink());
     root.setAttribute("aria-busy", "false");
     root.replaceChildren(section);
@@ -347,7 +589,11 @@
     const courseId = searchParams.get("id");
 
     try {
-      const response = await fetch(COURSES_DATA_URL, { cache: "no-cache" });
+      const [response, groups, samples] = await Promise.all([
+        fetch(COURSES_DATA_URL, { cache: "no-cache" }),
+        site.loadCourseGroups(),
+        site.loadCourseSamples(),
+      ]);
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const data = await response.json();
       const courses = Array.isArray(data.courses) ? data.courses : [];
@@ -358,16 +604,13 @@
         return;
       }
 
-      const works = globalThis.ClassViewWorks
-        ? await globalThis.ClassViewWorks.loadForCourse(course)
-        : [];
-      renderCourse(course, works);
+      const sample = site.courseSampleFor(course, samples);
+      renderCourse({ ...course, category: groups.get(course.id) || course.category }, sample);
     } catch (error) {
       console.error("授業情報の読み込みに失敗しました。", error);
       renderLoadError();
     }
   };
 
-  document.body.classList.toggle("is-demo-mode", demoMode);
   loadCourse();
 })();

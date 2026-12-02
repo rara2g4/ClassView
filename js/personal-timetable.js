@@ -482,6 +482,18 @@
     };
   };
 
+  const matchEnrollmentAudience = (entry, profile, required = false) => {
+    const audience = matchAudience(entry, profile);
+    if (entry?.kind !== "class" || profile?.grade !== 3 || required || audience.grade !== "mismatch") {
+      return audience;
+    }
+    return {
+      ...audience,
+      grade: "match",
+      matches: audience.homeroom === "match" || audience.homeroom === "all",
+    };
+  };
+
   const deriveRequiredCourses = ({ courses = [], entries = [], profile } = {}) => {
     const entryList = Array.isArray(entries) ? entries : [];
     const requiredCourses = [];
@@ -627,13 +639,13 @@
       : "manual",
   });
 
-  const scopeEntriesForProfile = (entries, profile) => {
+  const scopeEntriesForProfile = (entries, profile, requiredCourseIds) => {
     const applicableEntries = [];
     const unknownScopedEntries = [];
     const nonMatchingEntries = [];
     for (const entry of Array.isArray(entries) ? entries : []) {
       if (!isRecord(entry)) continue;
-      const audience = matchAudience(entry, profile);
+      const audience = matchEnrollmentAudience(entry, profile, requiredCourseIds.has(entry.courseId));
       const diagnostic = {
         entryId: typeof entry.entryId === "string" ? entry.entryId : null,
         courseId: typeof entry.courseId === "string" ? entry.courseId : null,
@@ -661,6 +673,7 @@
     enrollment = {},
     candidateCourseIds,
     profile,
+    compareDates = false,
   } = {}) => {
     const effectiveIds = unique(
       Array.isArray(enrollment.effectiveCourseIds) ? enrollment.effectiveCourseIds : [],
@@ -694,8 +707,30 @@
         .filter((course) => isRecord(course) && typeof course.id === "string")
         .map((course) => [course.id, course]),
     );
-    const scopedEntries = scopeEntriesForProfile(entries, profile);
+    const scopedEntries = scopeEntriesForProfile(entries, profile, requiredSet);
     const slotsByCourse = courseSlots(scopedEntries.applicableEntries);
+    const datesByCourse = new Map();
+    if (compareDates) {
+      for (const entry of scopedEntries.applicableEntries) {
+        const slot = slotFromEntry(entry);
+        if (entry.kind !== "class" || !slot || !parseDateKey(entry.dateKey)) continue;
+        if (!datesByCourse.has(entry.courseId)) datesByCourse.set(entry.courseId, new Set());
+        datesByCourse.get(entry.courseId).add(`${entry.dateKey}:${slot.period}`);
+      }
+    }
+    const overlappingSlots = (leftId, rightId) => {
+      const left = slotsByCourse.get(leftId) || [];
+      const right = slotsByCourse.get(rightId) || [];
+      if (!compareDates) return intersectSlots(left, right);
+      const rightDates = datesByCourse.get(rightId) || new Set();
+      const overlapping = new Set();
+      for (const key of datesByCourse.get(leftId) || []) {
+        if (!rightDates.has(key)) continue;
+        const [date, period] = key.split(":");
+        overlapping.add(`${parseDateKey(date).weekday}:${period}`);
+      }
+      return left.filter((slot) => overlapping.has(slotKey(slot)));
+    };
     const eligibleIds = new Set(scopedEntries.applicableEntries
       .filter((entry) => entry.kind === "class" && slotFromEntry(entry))
       .map((entry) => entry.courseId));
@@ -714,10 +749,7 @@
     const enrollmentConflicts = [];
     effectiveIds.forEach((leftId, index) => {
       effectiveIds.slice(index + 1).forEach((rightId) => {
-        const slots = intersectSlots(
-          slotsByCourse.get(leftId) || [],
-          slotsByCourse.get(rightId) || [],
-        );
+        const slots = overlappingSlots(leftId, rightId);
         if (!slots.length) return;
         const left = detailsFor(leftId);
         const right = detailsFor(rightId);
@@ -741,10 +773,7 @@
         return { courseId, eligible, selected: true, selectable: eligible, conflicts: [] };
       }
       const conflicts = effectiveIds.flatMap((selectedId) => {
-        const slots = intersectSlots(
-          slotsByCourse.get(courseId) || [],
-          slotsByCourse.get(selectedId) || [],
-        );
+        const slots = overlappingSlots(courseId, selectedId);
         return slots.length ? [{ ...detailsFor(selectedId), slots }] : [];
       });
       return {
@@ -777,7 +806,7 @@
       if (typeof entry.courseId !== "string" || !enrolled.has(entry.courseId)) {
         return { visible: false, reason: "course-not-enrolled", audience: null };
       }
-      const audience = matchAudience(entry, profile);
+      const audience = matchEnrollmentAudience(entry, profile, options.requiredCourseIds?.includes(entry.courseId));
       if (audience.matches) {
         return { visible: true, reason: "enrolled-course", audience };
       }
@@ -819,9 +848,9 @@
     );
   };
 
-  const matchesCategoryFilter = (course, filter) => {
+  const matchesCategoryFilter = (course, filter, categoryOptions = OFFICIAL_CATEGORIES) => {
     if (filter === ALL_FILTER) return true;
-    return OFFICIAL_CATEGORIES.includes(filter) && isRecord(course) && course.category === filter;
+    return categoryOptions.includes(filter) && isRecord(course) && course.category === filter;
   };
 
   const filterCandidateCourses = ({
@@ -829,6 +858,7 @@
     entries = [],
     gradeFilter = ALL_FILTER,
     categoryFilter = ALL_FILTER,
+    categoryOptions,
     preserveCourseIds = [],
   } = {}) => {
     const preserved = new Set(Array.isArray(preserveCourseIds) ? preserveCourseIds : []);
@@ -836,7 +866,7 @@
       .filter((course) => isRecord(course) && typeof course.id === "string")
       .map((course) => {
         const gradeMatch = matchesCourseGradeFilter(course.id, entries, gradeFilter);
-        const categoryMatch = matchesCategoryFilter(course, categoryFilter);
+        const categoryMatch = matchesCategoryFilter(course, categoryFilter, categoryOptions);
         const isPreserved = preserved.has(course.id);
         return {
           courseId: course.id,
@@ -868,6 +898,7 @@
     intersectSlots,
     loadProfile,
     matchAudience,
+    matchEnrollmentAudience,
     matchGrade,
     matchHomeroom,
     migrateLegacyProfile,

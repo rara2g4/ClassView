@@ -53,9 +53,9 @@ const entries = [
 ];
 const ready = { status: "ready", profile };
 
-assert.equal(ui.initialDisplayMode({ status: "unset", profile: null }), "school");
-assert.equal(ui.initialDisplayMode({ status: "unavailable", profile: null }), "school");
-assert.equal(ui.initialDisplayMode(ready), "personal");
+assert.equal(ui.initialDisplayMode(null), "personal");
+assert.equal(ui.initialDisplayMode("school"), "school");
+assert.equal(ui.initialDisplayMode("personal"), "personal");
 
 const model = ui.buildModel({
   manifest,

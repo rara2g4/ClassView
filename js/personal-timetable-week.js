@@ -30,6 +30,7 @@
       entries: model.periodEntries,
       gradeFilter: filters.grade,
       categoryFilter: filters.category,
+      categoryOptions: model.categoryOptions,
       preserveCourseIds: model.enrollment.effectiveCourseIds,
     }).visibleCourseIds);
     const bySlot = new Map();
@@ -37,7 +38,7 @@
     for (const { entry, slot } of entries) {
       if (entry.kind !== "class" || !visible.has(entry.courseId)) continue;
       const candidate = states.get(entry.courseId);
-      const matches = personal.matchAudience(entry, model.profile).matches;
+      const matches = personal.matchEnrollmentAudience(entry, model.profile, selected.get(entry.courseId)?.required).matches;
       // Show other cohorts only when exploring another grade or all grades. Do not
       // display another cohort's time as a selectable slot of an eligible course.
       if (!matches && (candidate?.eligible || selected.has(entry.courseId) ||
@@ -98,8 +99,10 @@
       const names = entries.map(({ courseId, required }) => `${courseFor(courseId).title || courseId}${required ? "（必修）" : ""}`);
       button.setAttribute("aria-label", `${slotLabel(slot)} ${names.join("、") || "空き"}`);
       entries.forEach(({ courseId, required }) => {
-        const item = element("span", `personal-preview-course${required ? " is-required" : ""}`, courseFor(courseId).title || courseId);
+        const course = courseFor(courseId);
+        const item = element("span", `personal-preview-course${required ? " is-required" : ""}`, course.title || courseId);
         item.dataset.courseId = courseId;
+        item.dataset.tone = global.ClassViewLayout?.courseTone(course.category) || "neutral";
         if (required) item.append(element("small", "", "必修"));
         button.append(item);
       });

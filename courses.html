@@ -5,15 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="ClassViewで授業を検索し、詳しい内容を確認できます。">
     <title>授業を探す | ClassView</title>
-    <meta name="color-scheme" content="light dark">
-    <script src="js/display-preferences.js?v=1"></script>
+    <meta name="color-scheme" content="dark light">
+    <link rel="icon" href="data:,">
+    <script src="js/display-preferences.js?v=2"></script>
     <link
       rel="stylesheet"
-      href="css/style.css?v=20261128T1953117715469Z"
+      href="css/style.css?v=20261202T0700364660654Z"
       data-site-stylesheet
       data-site-href="css/style.css"
     >
-    <script src="js/site-loader.js?v=1" defer></script>
+    <link rel="stylesheet" href="css/redesign.css?v=20261202T0700364660654Z" data-site-stylesheet data-site-href="css/redesign.css">
+    <script src="js/site-loader.js?v=3" defer></script>
+    <script data-site-src="js/site-layout.js"></script>
     <script data-site-src="js/course-list.js"></script>
   </head>
   <body>
@@ -44,26 +47,26 @@
             autocomplete="off"
           >
         </div>
-        <div class="filter-field">
-          <label for="category-filter">分野</label>
-          <select id="category-filter" name="category">
-            <option value="">すべて</option>
-          </select>
-        </div>
-        <div class="filter-field">
-          <label for="style-filter">授業形式</label>
-          <select id="style-filter" name="classStyle">
-            <option value="">すべて</option>
-          </select>
-        </div>
       </section>
+      <div id="course-search-filters">
+        <details class="cv-filter-group" open>
+          <summary>分野</summary>
+          <fieldset class="filter-list" id="category-filter"><legend class="visually-hidden">分野</legend></fieldset>
+        </details>
+        <details class="cv-filter-group" open>
+          <summary>授業形式</summary>
+          <fieldset class="filter-list" id="style-filter"><legend class="visually-hidden">授業形式</legend></fieldset>
+        </details>
+        <button id="course-filter-clear" class="cv-secondary" type="button" disabled>絞り込み解除</button>
+      </div>
 
       <section class="results" aria-labelledby="results-heading">
+        <p class="cv-catalog-sample-note" hidden>「参考例」は、授業内容のイメージを伝えるための架空の例です。</p>
         <div class="results-header">
           <h2 id="results-heading" class="visually-hidden">授業一覧</h2>
           <p id="result-count" class="result-count" aria-live="polite">読み込み中です</p>
         </div>
-        <div id="course-list" class="course-grid" aria-live="polite" aria-busy="true">
+        <div id="course-list" class="course-grid" aria-busy="true">
           <p class="loading">授業情報を読み込んでいます。</p>
         </div>
       </section>

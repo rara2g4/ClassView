@@ -46,7 +46,9 @@
 
 `js/site-loader.js` は `data/site-version.json` を `no-cache` で取得し、CSS と page script に同じ version query を付ける。course/works JSON は `no-cache`、時間割は manifest を `no-cache` で読み、manifest version を periods/month JSON の query に使う。
 
-4つの公開ページは CSS の前に `js/display-preferences.js` を同期読み込みし、保存済みの外観・密度・文字サイズを初回描画に反映する。この初期化スクリプトの更新時は4ページの URL の `v` を更新する。表示設定は通常版とデモ版で共通の `classview.displayPreferences` に保存する。
+学生向けの共通ナビゲーションとタブ内の閲覧位置は `js/site-layout.js` が管理する。`css/redesign.css` は配色とレイアウトを定義し、個人・学校全体の週間表示は同じ幅の条件で表と曜日別表示を切り替える。授業詳細では、時間割から渡された日付と `entryId` を公開時間割の `courseId` と照合する。発表用の履修候補だけにある枠はPDFの候補データで照合する。
+
+4つの公開ページは CSS の前に `js/display-preferences.js` を同期読み込みし、保存済みの外観・密度・文字サイズを初回描画に反映する。この初期化スクリプトの更新時は4ページの URL の `v` を更新する。表示設定は `classview.displayPreferences` に保存する。
 
 時間割の月間カレンダーは読み込み済みの entry の日付集合を参照し、月移動のための追加取得は行わない。日付の確定は既存の日別・週間表示と URL 履歴の更新処理を使う。
 
@@ -54,7 +56,7 @@ DOM は主に `createElement` と `textContent` で構築する。course ID は 
 
 ### Personal timetable — Phase 1 + Phase 2 current implementation
 
-`js/personal-timetable.js` にDOM非依存のprofile、履修、必修導出、conflict、entry visibility、candidate filter、versioned `localStorage` logicがある。`js/personal-timetable-ui.js` はPhase 1 APIからUI用modelとatomicなmanual selection入れ替え結果を作る。`js/personal-timetable-wizard.js` は4段階のdraft UI、Undo、授業名link遷移前の一時保存・復元を担当する。`js/personal-timetable-week.js` は時間割データから曜日・時限を組み立て、履修候補の週間グリッドと個人時間割を描画する。`js/timetable.js` がpublic data loading、確定時の保存、学校全体表示との切替、mode別のdraft keyと詳細URLを担当する。`js/course-detail.js` は`demo=1`で`data/demo/courses.json`を読み、検証済みの戻り先だけを履修選択へのlinkに使う。Human UX review用prototypeのmock logicやdiagnosticsはproductionへ含めない。
+`js/personal-timetable.js` にDOM非依存のprofile、履修、必修導出、conflict、entry visibility、candidate filter、versioned `localStorage` logicがある。`js/personal-timetable-ui.js` はPhase 1 APIからUI用modelとatomicなmanual selection入れ替え結果を作る。`js/personal-timetable-wizard.js` はdraft UI、Undo、一時保存・復元を担当する。`js/personal-timetable-week.js` は時間割データから曜日・時限を組み立て、履修候補の週間グリッドと個人時間割を描画する。`js/timetable.js` がデータの読み込み、確定時の保存、学校全体表示との切替、正式用・発表用の保存キーと詳細URLを担当する。
 
 MVPでもpublic siteのstatic architectureを維持し、次のbrowser内データフローを実装している。
 
@@ -75,8 +77,8 @@ public course / timetable JSON
 - manifestの `termPeriods` を日付へ照合し、`first` / `second` / `unresolved` を解決するpure logicを持つ。年度Excel全体や表示文言へ単一termを付けず、学期境界はExcelから推測しない。
 - manifestの `homerooms` catalogとentryの `homeroomIds` を所属組判定に使う。`groupTags` は表示・授業内group・compatibility用として残るが、個人時間割の判定には使わない。
 - Desktopは週間グリッドと個人時間割、Mobileは曜日・時限タブの候補一覧と拡大プレビューを使う。wizard内draftはSTEP 4まで保存せず、storage/期間/profileが利用できない場合は学校全体表示へfallbackできる。
-- 授業名linkで`course.html`へ移動する直前だけ、STEP、identity、manual selection、曜日・時限、絞り込み、Undo履歴、scroll位置を`sessionStorage`へ保存する。通常版は`classview.personalTimetable.wizardDraft.v1`、デモ版は`classview.demo.personalTimetable.wizardDraft.v1`を使い、復元・キャンセル・確定時に破棄する。正式profileの`localStorage`契約とは分離する。
-- 現在の開発・検証用Pagesではクエリなしと `?demo=1` が `data/demo/` の架空course・時間割fixtureを読み、同じdomain/UI code pathを実行する。`?demo=0` は通常dataを明示表示する。デモprofileは `classview.demo.personalTimetable.profile` へ分離し、通常profile keyを読み書きしない。画面上部のデモ表示と通常版への切替導線を常時示す。学生向け正式公開へ移行するときは `js/timetable.js` の `DEMO_DEFAULT_ENABLED` を `false` にして初期modeだけを明示変更できる。
+- 編集中のSTEP、identity、manual selection、曜日・時限、絞り込み、Undo履歴、scroll位置を`sessionStorage`へ保存する。正式用は`classview.personalTimetable.wizardDraft.v1`、発表用は`classview.presentation2026.personalTimetable.wizardDraft.v1`を使う。確定・明示的破棄で消去する。学期と時間割データの版を確認して復元し、profileの`localStorage`契約とは分離する。
+- 発表用の適用条件はPDF由来の候補データと閲覧用時間割の版一致、および正式な学期・所属組が両方未設定であること。発表用profileは `classview.presentation2026.personalTimetable.profile` に保存する。既存の正式用・旧デモのキーは読み書きしない。
 
 ## Data
 
@@ -92,7 +94,7 @@ public course / timetable JSON
 | `data/timetable/manifest.json` | 年度、明示学期期間、所属組catalog、公開月一覧、更新時刻、content version | tracked/public |
 | `data/timetable/periods.json` | 1〜4限の時刻 | tracked/public |
 | `data/timetable/YYYY-MM.json` | 日付 key ごとの時間割 entry | tracked/public |
-| `data/demo/` | 開発・検証用Pagesの初期modeと `?demo=1` で使う架空course・時間割fixture。本番学校dataとして扱わない | tracked/public |
+| `data/presentation-enrollment.json` | PDF掲載範囲の発表用履修候補。表示用時間割と版を照合する | tracked/public |
 | `data/timetable-*.schema.json` | manifest / periods / month の契約 | tracked/public |
 | `data/site-version.json` | CSS/JavaScript cache version | tracked/public |
 | `data/course-feedback-summary.json` | 任意生成の匿名化・集計済み feedback | allowlisted。現在は不存在 |

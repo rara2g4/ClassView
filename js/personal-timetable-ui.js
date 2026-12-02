@@ -15,7 +15,7 @@
   const usableProfile = (profileLoad) =>
     Boolean(profileLoad && READY_PROFILE_STATES.has(profileLoad.status) && profileLoad.profile);
 
-  const initialDisplayMode = (profileLoad) => usableProfile(profileLoad) ? "personal" : "school";
+  const initialDisplayMode = (scope) => scope === "school" ? "school" : "personal";
 
   const courseTypePresentation = (courseType) => {
     if (courseType === "必修") return { code: "必", label: "必修", kind: "required" };
@@ -78,7 +78,9 @@
     profileLoad,
     gradeFilter = personal.ALL_FILTER,
     categoryFilter = personal.ALL_FILTER,
+    categoryOptions,
     dataVersion = { site: null, timetable: null },
+    compareDates = false,
   } = {}) => {
     const period = personal.periodContextForDate(dateKey, manifest);
     const profile = usableProfile(profileLoad) ? profileLoad.profile : null;
@@ -92,9 +94,11 @@
       enrollment: emptyEnrollment,
       conflicts: emptyConflicts,
       filters: { grade: gradeFilter, category: categoryFilter },
+      categoryOptions,
       filteredCourseIds: [],
       courses: Array.isArray(courses) ? courses : [],
       dataVersion,
+      compareDates,
     };
     if (!profile) return base;
     if (!period.valid) return { ...base, reason: "term-unresolved" };
@@ -119,12 +123,14 @@
       entries: periodEntries,
       enrollment,
       profile,
+      compareDates,
     });
     const filtered = personal.filterCandidateCourses({
       courses,
       entries: periodEntries,
       gradeFilter,
       categoryFilter,
+      categoryOptions,
       preserveCourseIds: enrollment.effectiveCourseIds,
     });
     return {
@@ -221,6 +227,7 @@
       entries: model.periodEntries,
       enrollment: nextEnrollment,
       profile: nextProfileResult.profile,
+      compareDates: model.compareDates,
     });
     const remaining = nextConflicts.enrollmentConflicts.filter(
       (conflict) => conflict.left.courseId === courseId || conflict.right.courseId === courseId,

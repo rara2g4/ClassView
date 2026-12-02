@@ -16,7 +16,9 @@
 - root `index.html` と `timetable.html` の日別・週別時間割
 - 前日/今日/翌日、前週/今週/翌週、`?date=YYYY-MM-DD`、`view=week`
 - 公開4ページ共通の外観（システム・ライト・ダーク）、表示密度、文字サイズ設定と端末内保存
-- 時間割の日付見出しから月間カレンダーで直接移動。学校時間割の登録日表示と日別・週間の履歴復元
+- 最初に個人時間割を表示し、PCは週、スマートフォンは日を標準とする。学校全体では週間表示を使い、月間カレンダーで選んだ日を含む週へ移動する。スマートフォンの週間表示では選んだ曜日を展開する
+- メインナビゲーションは「自分の時間割」と「授業を探す」。学校全体の時間割は、表示設定の近くにある補助ナビゲーションから開ける
+- PCの学校全体の週間表は、授業名を中心にしたコンパクトな一覧で表示する。「学年・教室を表示」で対象・教室・講師・補足を展開できる
 - desktop 週間表と mobile 曜日 accordion
 - course ID がある時間割 entry から授業詳細への link
 - `courses.html` の 57 授業表示、keyword search、分野・授業形式 filter
@@ -30,11 +32,11 @@
 
 - DOM 非依存の profile validation、固定keyによるversioned `localStorage` save/load、effective enrollmentで必須のperiod reconcile
 - current course/timetable dataからの必修導出と、manual/stale/effective enrollment の区別
-- 本人の学年・所属組に明示一致するentryだけを使う曜日・時限単位の複数時限 conflict、required/manual conflict source、required-required data error の検出
+- 履修対象の学年・所属組に基づく曜日・時限単位の複数時限 conflict、required/manual conflict source、required-required data error の検出。3年生は1〜3年向けの授業を手動選択でき、初期状態では全学年の候補を表示する
 - non-class entry visibility、`grades` と正式10 categoryのcandidate filter
 - profile未設定、破損・schemaVersion欠落/型不正、validな未対応future schema version、storage利用不能/read/write failureの状態分離
 - production pageのdata loading、profile setup、個人/学校全体切替、4段階wizardへ接続済み。STEP 3はPCの週間グリッドとスマートフォンの曜日・時限切替を持ち、絞り込み、同一授業の強調表示、個人時間割プレビュー、影響時限付きの一括入れ替え、Undo・リセットに対応
-- STEP 3の授業名から既存`course.html`へ移動し、通常版・デモ版を分離した`sessionStorage` draftにより、詳細確認後もSTEP、identity、選択内容、曜日・時限、絞り込み、Undo履歴、scroll位置を復元。確定前のprofileは変更しない
+- 授業名を含むカード本体で履修を選択・解除し、カード端の書類アイコンから既存`course.html`へ移動できる。正式用・発表用を分離した`sessionStorage`の下書きから、再読み込み後や同じタブで編集を再開するときにもSTEP、identity、選択内容、曜日・時限、絞り込み、Undo履歴、scroll位置を復元する。確定前のprofileは変更しない
 
 ### Course and syllabus management
 
@@ -63,7 +65,7 @@
 ### Feedback management
 
 - public course から共通 Google Form への prefill link
-- Google Forms 回答 CSV の header 検証、UTF-8 読込、正規化、重複排除
+- Google Forms の自由記述回答・旧アンケート回答 CSV の header 検証、UTF-8 読込、正規化、重複排除
 - feedback input の `YYYY` / `YYYY年度` を正規化し、private/public data の授業年度を4桁 ASCII 数字で検証・保存
 - course/year 別 aggregate、非受講回答の集計除外
 - 個別回答、要確認 issue、status、職員 memo
@@ -95,10 +97,20 @@
 - `totalHours` は現行シラバスで「実時間としての合計 n 時間」と扱う Temporary interpretation が人間レビュー済み。来年度以降の形式変更可能性があるため、Schema の `provisional: true` は維持する。
 - public feedback summary は生成・publish できるが、public site で読み込んで表示する JavaScript は未実装。
 - works pipeline は実装済みだが、現在 tracked の 8 件はすべて架空の表示確認 sample。実在の学生作品運用へは未移行。
-- public timetable は 2025-04 の 5 日分だけ。annual parser は実装済みだが、現 Excel 全年範囲には blocking が残る。
+- 発表ブランチの閲覧用時間割はPDFの1週分。Excelの年間取り込みには従来の確認作業が残る。
 - keyword classification の human-confirmation 方針は Project rule として決定済みだが、現行 parser は「説明会」「休暇」等の一部 keyword から `event` / `holiday` 等を直接確定し、専用確認 gate なしで保存可能な場合がある。
 - 個人時間割のdomain/storage Phase 1、前提public contract、B案4段階UIのproduction data loading接続を実装済み。現在の正式term境界日は未設定のため、学校全体表示を維持しつつ個人設定の完了を制限する。
-- 開発・検証用Pagesはデモを初期modeとし、`?demo=1` でも明示起動できる。`data/demo/` の架空fixtureと専用localStorage keyを使い、正式term情報を待たずに同じproduction UI/domain flowをレビューできる。現在は116科目を収録し、1〜3年・各2所属組で25科目以上の選択候補、複数時限、競合と入れ替えを検証できる。`?demo=0` の通常版dataとprofileは変更しない。学生向け正式公開へ移行する際は初期デモflagを解除する必要がある。
+- 中間発表の履修候補はPDFに掲載された実枠から作成し、学年を使った手動選択を実演できる。架空データの切替は廃止した。
+
+### 2026年12月の中間発表用データ
+
+- 提供PDFの2ページ目から、11月30日〜12月6日の授業101枠、12月2日3・4限の合同企業説明会、時限外の備考を転記した。時限のない備考は日付単位で保存した。土・日は資料に空欄として記載されている。
+- 全9ページ（11月23日〜翌年1月24日）から、同じ曜日・時限で複数週に現れた枠と「隔週」と明記された枠を履修候補に採用した。63科目・494枠。12月14日のセキュリティ応用の課外授業、卒業制作の発表に伴う枠、通常枠を確認できない単発枠は候補から除外した。通常枠を確認できなかったキャリアデザイン4は検索用の基本情報のみ登録した。
+- 基本情報1は年度、対象学年、担当姓が一致する既存シラバス `kihon` に対応づけた。同名の `kihon2` も保持した。ドローン特講[B]は既存の明示マッピングを使用した。異なる番号や複合表記は別授業として基本情報のみ追加した。
+- 発表版の授業検索・履修選択では、`data/presentation-course-groups.json` に授業IDごとに記録した6分類を使う。進級制作や卒業制作は「その他」に含める。週表示は授業や行事の登録がない土日を省く。
+- 63科目の授業詳細に、発表用時間割と同じ版の掲載曜日・時限、授業時間、教室、補足、日付別の開講枠を表示する。シラバス由来の概要・到達目標・授業の進め方とは別の開講情報として扱う。
+- 授業一覧・検索・詳細の通常表示では、授業紹介が空の107科目に `data/course-detail-samples.json` の本文を架空の参考例として表示する。本文が登録済みの12科目は登録内容を優先し、日付別の開講情報は詳細で確認できる。
+- PDFの掲載範囲は発表用の選択可能範囲とし、正式な学期境界や所属組は空のままにした。履修候補データの版が時間割と一致する場合だけ発表用の設定を使う。旧デモおよび正式用のプロフィールは引き継がない。
 
 ## Planned / known next steps
 
@@ -126,17 +138,17 @@ Human UX review 用 prototype は production の Current implementation では�
 
 | Item | Current value |
 | --- | --- |
-| `data/courses.json` | 57 courses |
+| `data/courses.json` | 119 courses（既存57件、PDF由来の基本情報62件） |
 | `data/archived-courses.json` | 0 courses |
 | Course fields present in data | 21 Schema fields（optional は course ごとに異なる） |
 | Current course measurement values | `credits` 0 courses / `totalHours` 0 courses（開発用仮値は除去済み） |
 | Course/works academicYear format | non-null値はすべて4桁 ASCII 数字。Schema適合 |
 | `data/course-works.json` | 8 fictional samples / 7 courses |
 | `data/course-feedback-summary.json` | 不存在 |
-| Timetable manifest | academic year `2025`, `termPeriods: []`、homerooms 2、month `2025-04` |
-| Public timetable range | 2025-04-21〜2025-04-25、5 日、84 entries |
-| Public timetable kinds | `class` 83、`special` 1 |
-| Public homeroom scope | all 66、explicit 14、unresolved 4 |
+| Timetable manifest | academic year `2026`、正式期間・所属組は未設定、`2026-11` と `2026-12` |
+| Public timetable range | 2026-11-30〜2026-12-06、7日、103枠 |
+| Public timetable kinds | `class` 101、`event` 2 |
+| Public homeroom scope | 全枠未確認 |
 | Default timetable mapping | subjects 45、items 1、canonical groups 4、group mappings 4、homerooms 2 |
 
 course title には `[A]`〜`[D]` を含むものがあるが、course Schema に独立 variant field はない。public timetable は variant を `courseVariantTags`、group を `groupTags` に分離する。
@@ -214,14 +226,14 @@ Current executable artifact:
 
 - path: `tools/course-importer/dist/ClassView管理ツール.exe`
 - tracked: yes
-- rebuilt from implementation baseline: yes
-- size: 14,727,955 bytes
-- SHA-256: `C992AC0176842D366A87C3FCA0BEE22539A1EAE0797698C3B2B931596152EB2C`
+- rebuilt on 2026-12-02 for the v2 release
+- size: 14,727,402 bytes
+- SHA-256: `F1ED0E120E9E510CC6BE71862705C6E50A10FB0682BFC831D45653BD78D8605A`
 
 ## Known limitations
 
 - annual timetable save は 14 blocking の人間 review が必要。
-- public timetable data は 2025-04-21〜25 に限定される。
+- 発表ブランチの閲覧用時間割は2026年11月30日〜12月6日の1週に限定される。
 - 現在のmanifestは正式な前期・後期境界日が未入力で `termPeriods: []` のため、日付からtermを解決すると `unresolved` になる。
 - 個人時間割UIはclient-side/localStorageのみで、認証・account同期・server-side personalizationはない。
 - public feedback summary の consumer がない。

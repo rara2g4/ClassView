@@ -13,7 +13,8 @@
     return url.href;
   };
 
-  const api = Object.freeze({ normalizeVersion, versionedUrl });
+  let version = "";
+  const api = Object.freeze({ normalizeVersion, versionedUrl, get version() { return version; } });
   global.ClassViewSiteLoader = api;
 
   if (typeof document === "undefined") return;
@@ -38,14 +39,15 @@
 
   const applyStylesheetVersion = (version) => {
     if (!version) return;
-    const stylesheet = document.querySelector("link[data-site-stylesheet]");
-    const path = stylesheet?.dataset.siteHref;
-    if (!stylesheet || !path) return;
-    stylesheet.href = versionedUrl(path, version, document.baseURI);
+    for (const stylesheet of document.querySelectorAll("link[data-site-stylesheet]")) {
+      const path = stylesheet.dataset.siteHref;
+      if (!path) continue;
+      const url = versionedUrl(path, version, document.baseURI);
+      if (stylesheet.href !== url) stylesheet.href = url;
+    }
   };
 
   const loadPageAssets = async () => {
-    let version = "";
     try {
       version = await loadSiteVersion();
       applyStylesheetVersion(version);
@@ -54,12 +56,24 @@
     }
 
     const scripts = [...document.querySelectorAll("script[data-site-src]")];
-    for (const placeholder of scripts) {
-      await loadScript(placeholder.dataset.siteSrc, version);
-    }
+    // Insertion order still controls execution; downloads can overlap.
+    const results = await Promise.allSettled(scripts.map((placeholder) => loadScript(placeholder.dataset.siteSrc, version)));
+    if (results[0]?.status === "rejected") throw results[0].reason;
+    if (results.at(-1)?.status === "rejected") throw results.at(-1).reason;
   };
 
   void loadPageAssets().catch((error) => {
     console.error("ClassViewの画面資産を読み込めませんでした。", error);
+    const status = document.querySelector("#main-content [aria-busy=true]");
+    if (!status) return;
+    const message = document.createElement("p");
+    message.className = "error-message";
+    message.textContent = "画面を読み込めませんでした。";
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.textContent = "再試行";
+    retry.addEventListener("click", () => global.location.reload());
+    status.replaceChildren(message, retry);
+    status.setAttribute("aria-busy", "false");
   });
 })(globalThis);

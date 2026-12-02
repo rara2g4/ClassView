@@ -7,7 +7,7 @@
     density: { label: "表示密度", options: { compact: "コンパクト", standard: "標準", roomy: "ゆったり" } },
     textSize: { label: "文字サイズ", options: { small: "小", standard: "標準", large: "大" } },
   };
-  const defaults = { theme: "system", density: "standard", textSize: "standard" };
+  const defaults = { theme: "dark", density: "standard", textSize: "standard" };
   const read = () => {
     const result = { ...defaults };
     try {

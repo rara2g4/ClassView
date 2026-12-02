@@ -10,12 +10,9 @@
     other: "その他",
   };
   const DAY_NAMES = ["日", "月", "火", "水", "木", "金", "土"];
-  // 開発・検証用Pagesではtrue。学生向け正式公開へ切り替える際はfalseにする。
-  const DEMO_DEFAULT_ENABLED = true;
-  const DEMO_PROFILE_STORAGE_KEY = "classview.demo.personalTimetable.profile";
+  const PRESENTATION_PROFILE_STORAGE_KEY = "classview.presentation2026.personalTimetable.profile";
   const PERSONAL_DRAFT_STORAGE_KEY = "classview.personalTimetable.wizardDraft.v1";
-  const DEMO_PERSONAL_DRAFT_STORAGE_KEY = "classview.demo.personalTimetable.wizardDraft.v1";
-  const DEMO_DEFAULT_DATE = "2026-11-02";
+  const PRESENTATION_DRAFT_STORAGE_KEY = "classview.presentation2026.personalTimetable.wizardDraft.v1";
 
   const pad = (value) => String(value).padStart(2, "0");
 
@@ -101,6 +98,7 @@
       joinTextValues(entry.groupTags, "・"),
     ].filter(Boolean).join(" / ");
     const room = joinTextValues(entry.rooms);
+    const instructor = joinTextValues(entry.instructors);
     return {
       title: typeof entry.subjectName === "string" && entry.subjectName.trim()
         ? entry.subjectName
@@ -108,8 +106,8 @@
       kind: kindLabel(entry.kind),
       audience,
       room,
-      instructor: joinTextValues(entry.instructors),
-      meta: [audience, room].filter(Boolean).join(" · "),
+      instructor,
+      meta: [audience, room, instructor].filter(Boolean).join(" · "),
       courseId: typeof entry.courseId === "string" && entry.courseId
         ? entry.courseId
         : null,
@@ -141,12 +139,6 @@
       ? `course.html?id=${encodeURIComponent(courseId)}`
       : "";
 
-  const isDemoMode = (search = "", defaultEnabled = DEMO_DEFAULT_ENABLED) => {
-    const params = new URLSearchParams(typeof search === "string" ? search : "");
-    if (params.get("demo") === "1") return true;
-    if (params.get("demo") === "0") return false;
-    return defaultEnabled === true;
-  };
 
   const createKeyMappedStorage = (storage, sourceKey, targetKey) => {
     if (!storage || typeof storage.getItem !== "function" || typeof storage.setItem !== "function") {
@@ -174,7 +166,6 @@
     formatDateKey,
     formatGrades,
     kindLabel,
-    isDemoMode,
     monthKey,
     parseCalendarDate,
     startOfWeek,
@@ -185,16 +176,15 @@
 
   if (typeof document === "undefined") return;
 
-  const demoMode = isDemoMode(window.location.search);
-  const courseDetailUrlForMode = (courseId, returnTo = "") => {
+  const layout = global.ClassViewLayout;
+  const courseDetailUrlForMode = (courseId, entry, dateKey, returnTo = "") => {
     const detailUrl = courseDetailUrl(courseId);
     if (!detailUrl) return "";
     const url = new URL(detailUrl, document.baseURI);
-    url.searchParams.set("demo", demoMode ? "1" : "0");
-    if (returnTo) {
-      url.searchParams.set("from", "personal");
-      url.searchParams.set("return", returnTo);
-    }
+    url.searchParams.set("from", returnTo ? "personal" : "timetable");
+    url.searchParams.set("return", returnTo || `${location.pathname}${location.search}`);
+    if (dateKey) url.searchParams.set("date", dateKey);
+    if (entry?.entryId) url.searchParams.set("entry", entry.entryId);
     return url.href;
   };
   const personalReturnUrl = () => {
@@ -202,11 +192,9 @@
     url.searchParams.set("resumePersonal", "1");
     return `${url.pathname}${url.search}${url.hash}`;
   };
-  const DATA_ROOT = new URL(demoMode ? "./data/demo/timetable/" : "./data/timetable/", document.baseURI);
+  const DATA_ROOT = new URL("./data/timetable/", document.baseURI);
   const manifestUrl = new URL("manifest.json", DATA_ROOT);
-  const periodsUrl = new URL("periods.json", DATA_ROOT);
-  const coursesUrl = new URL(demoMode ? "./data/demo/courses.json" : "./data/courses.json", document.baseURI);
-  const siteVersionUrl = new URL("./data/site-version.json", document.baseURI);
+  const coursesUrl = new URL("./data/courses.json", document.baseURI);
   const personal = global.ClassViewPersonalTimetable;
   const personalUi = global.ClassViewPersonalTimetableUi;
   const contentRoot = document.querySelector("#timetable-content");
@@ -214,25 +202,29 @@
   const updatedAt = document.querySelector("#timetable-updated-at");
   const dayButton = document.querySelector("#day-view-button");
   const weekButton = document.querySelector("#week-view-button");
+  const viewSwitch = dayButton.closest(".timetable-view-switch");
   const previousButton = document.querySelector("#previous-date-button");
   const todayButton = document.querySelector("#today-button");
   const nextButton = document.querySelector("#next-date-button");
   const pageRoot = document.querySelector(".timetable-page");
   const personalModeButton = document.querySelector("#personal-mode-button");
   const schoolModeButton = document.querySelector("#school-mode-button");
+  const schoolWeekDetails = document.querySelector("#school-week-details");
   const personalSettingsButton = document.querySelector("#personal-settings-button");
   const personalProfileSummary = document.querySelector("#personal-profile-summary");
   const personalStatus = document.querySelector("#personal-timetable-status");
   const personalWizardApi = global.ClassViewPersonalTimetableWizard;
-  const demoBanner = document.querySelector("#demo-mode-banner");
-  const demoModeLink = document.querySelector("#demo-mode-link");
+  const defaultPersonalView = matchMedia("(max-width: 760px)").matches ? "day" : "week";
 
   const state = {
-    mode: "day",
+    personalView: layout.savedPersonalView(),
     selectedDate: null,
     manifest: null,
     periods: null,
     monthCache: new Map(),
+    monthDocuments: new Map(),
+    failedMonths: new Set(),
+    availableDates: new Set(),
     mobileWeekKey: "",
     mobileExpandedDateKeys: [],
     courses: [],
@@ -240,14 +232,49 @@
     siteVersion: null,
     profileStorage: null,
     profileLoad: { status: "unset", profile: null },
-    displayMode: "school",
+    displayMode: "personal",
+    schoolWeekDetailed: false,
     gradeFilter: personal?.ALL_FILTER || "all",
     categoryFilter: personal?.ALL_FILTER || "all",
     personalModel: null,
     activeCandidateSlot: "",
     interactionMessage: "",
     personalWizard: null,
-    demoMode,
+  };
+
+  const viewMode = () => state.displayMode === "personal" ? (state.personalView || defaultPersonalView) : "week";
+  const needsPersonalSetup = () => state.displayMode === "personal" && !state.personalModel?.profile;
+
+  const enrollmentManifest = () => state.presentation?.manifest || state.manifest;
+  const enrollmentEntries = () => state.presentation?.entries || state.allEntries;
+  const enrollmentCategories = () => state.presentation && state.courseGroups.size
+    ? [...new Set(state.courseGroups.values())] : undefined;
+  const enrollmentCourses = () => state.presentation
+    ? state.courses.map((course) => ({
+      ...course,
+      courseType: course.courseType === "必修" ? null : course.courseType,
+      category: state.courseGroups.get(course.id) || course.category,
+    }))
+    : state.courses;
+
+  const readPresentation = async (manifest) => {
+    if (manifest.academicYear !== "2026" || manifest.termPeriods?.length || manifest.homerooms?.length) return null;
+    let data;
+    try {
+      data = await fetchJson(new URL("./data/presentation-enrollment.json", document.baseURI));
+    } catch { return null; }
+    const { startDate, endDate } = data.sourcePeriod || {};
+    if (data.schemaVersion !== 1 || data.timetableVersion !== manifest.version ||
+      !parseCalendarDate(startDate) || !parseCalendarDate(endDate) || startDate > endDate ||
+      !data.days || typeof data.days !== "object") return null;
+    return {
+      manifest: {
+        ...manifest,
+        termPeriods: [{ term: "second", startDate, endDate }],
+        homerooms: [1, 2, 3].map((grade) => ({ id: `presentation-grade-${grade}`, grade, label: "所属組の判定なし" })),
+      },
+      entries: personal.flattenTimetableDays(data.days).map((entry) => ({ ...entry, homeroomIds: [] })),
+    };
   };
 
   const resetMobileWeekExpansion = () => {
@@ -297,31 +324,70 @@
       state.monthCache.set(
         key,
         fetchJson(new URL(`${key}.json?v=${encodeURIComponent(state.manifest.version)}`, DATA_ROOT)).then((document) => {
-          if (!document || document.yearMonth !== key || typeof document.days !== "object") {
+          if (!document || document.yearMonth !== key || !document.days || typeof document.days !== "object") {
             throw new Error(`Invalid monthly timetable: ${key}`);
           }
+          state.monthDocuments.set(key, document);
+          state.failedMonths.delete(key);
           return document;
+        }).catch((error) => {
+          state.failedMonths.add(key);
+          throw error;
         }),
       );
     }
     return state.monthCache.get(key);
   };
 
-  const filterEntries = (entries) => {
+  const readMonths = async (retry = false) => {
+    if (retry) {
+      for (const key of state.failedMonths) state.monthCache.delete(key);
+    }
+    await Promise.allSettled(state.manifest.months.map(loadMonth));
+    state.allEntries = state.manifest.months.flatMap((key) => personal.flattenTimetableDays(state.monthDocuments.get(key)?.days));
+  };
+
+  const readCourses = async () => {
+    try {
+      const [data, groups] = await Promise.all([fetchJson(coursesUrl), layout.loadCourseGroups()]);
+      if (!Array.isArray(data.courses)) throw new Error("Invalid course catalog");
+      state.courses = data.courses;
+      state.courseGroups = groups;
+      state.courseDataFailed = false;
+    } catch {
+      state.courses = [];
+      state.courseGroups = new Map();
+      state.courseDataFailed = true;
+    }
+    state.categoryByCourse = new Map(state.courses.map((course) =>
+      [course.id, state.courseGroups.get(course.id) || course.category]));
+  };
+
+  const filterEntries = (entries, dateKey) => {
     if (state.displayMode !== "personal") return entries;
     if (!state.personalModel?.active) return [];
-    return entries.filter((entry) => personal.entryVisibility(
-      entry,
-      state.personalModel.profile,
-      state.personalModel.enrollment.effectiveCourseIds,
-    ).visible);
+    const { profile, enrollment } = state.personalModel;
+    const period = enrollmentManifest().termPeriods.find(({ term }) => term === profile.term);
+    if (!period) return [];
+    const visibilityOptions = { requiredCourseIds: enrollment.requiredCourseIds };
+    return entries.filter((entry) => {
+      const day = dateKey || entry.dateKey;
+      return day >= period.startDate && day <= period.endDate &&
+        personal.entryVisibility(
+          state.presentation ? { ...entry, homeroomIds: [] } : entry,
+          profile,
+          enrollment.effectiveCourseIds,
+          visibilityOptions,
+        ).visible;
+    });
   };
 
   const getEntriesForDate = async (dateParts) => {
     const document = await loadMonth(monthKey(dateParts));
     if (!document) return [];
-    const entries = document.days[formatDateKey(dateParts)];
-    return filterEntries(Array.isArray(entries) ? entries : []);
+    const dateKey = formatDateKey(dateParts);
+    const entries = document.days[dateKey];
+    return filterEntries(Array.isArray(entries) ? entries : [], dateKey);
   };
 
   const formatLongDate = (dateParts) =>
@@ -333,10 +399,9 @@
     }).format(toLocalDate(dateParts));
 
   const formatWeekRange = (start, end) => {
-    const startLabel = `${start.year}年${start.month}月${start.day}日`;
-    const endYear = start.year === end.year ? "" : `${end.year}年`;
-    const endMonth = endYear || start.month !== end.month ? `${end.month}月` : "";
-    return `${startLabel}〜${endYear}${endMonth}${end.day}日`;
+    const label = (date) => `${date.month}月${date.day}日`;
+    const showYear = start.year !== new Date().getFullYear() || start.year !== end.year;
+    return `${showYear ? `${start.year}年` : ""}${label(start)} – ${start.year !== end.year ? `${end.year}年` : ""}${label(end)}`;
   };
 
   const formatShortDate = (dateParts) => {
@@ -349,8 +414,10 @@
     return badge;
   };
 
-  const createEntry = (entry, compact = false) => {
+  const createEntry = (entry, dateKey, compact = false) => {
     const item = element("article", compact ? "timetable-entry timetable-entry--compact" : "timetable-entry");
+    const category = state.categoryByCourse.get(entry.courseId);
+    item.dataset.tone = entry.kind === "class" ? global.ClassViewLayout.courseTone(category || "") : "neutral";
     const labels = element("div", "timetable-entry__labels");
     const typeLabel = kindLabel(entry.kind);
     if (typeLabel) labels.append(createBadge(typeLabel, "timetable-entry__badge--kind"));
@@ -360,10 +427,11 @@
     if (labels.childElementCount) item.append(labels);
 
     const title = element(compact ? "p" : "h4", "timetable-entry__title");
-    const detailUrl = courseDetailUrlForMode(entry.courseId);
+    const detailUrl = courseDetailUrlForMode(entry.courseId, entry, dateKey);
     if (detailUrl) {
       const link = element("a", "timetable-entry__link", entry.subjectName || "授業");
       link.href = detailUrl;
+      link.dataset.returnKey = `${dateKey}:${entry.entryId}`;
       link.setAttribute("aria-label", `${entry.subjectName || "授業"}の授業詳細を見る`);
       title.append(link);
     } else {
@@ -371,12 +439,18 @@
     }
     item.append(title);
 
+    const schoolWeek = compact && state.displayMode === "school";
+    const room = ["教室", arrayText(entry.rooms)];
+    const audience = ["対象", [formatGrades(entry.grades, entry.gradeRaw), arrayText(entry.groupTags, "・")].filter(Boolean).join(" / ")];
     const facts = [
-      ["対象", [formatGrades(entry.grades, entry.gradeRaw), arrayText(entry.groupTags, "・")].filter(Boolean).join(" / ")],
+      ...(schoolWeek ? [audience, room] : [room, audience]),
       ["講師", arrayText(entry.instructors)],
-      ["教室", arrayText(entry.rooms)],
+      ["補足", arrayText(entry.notes)],
     ].filter(([, value]) => value);
     if (facts.length) {
+      if (schoolWeek) {
+        item.title = facts.map(([label, value]) => `${label} ${value}`).join(" · ");
+      }
       const list = element("dl", "timetable-entry__facts");
       facts.forEach(([label, value]) => {
         const row = element("div", "timetable-entry__fact");
@@ -388,16 +462,19 @@
     return item;
   };
 
-  const createMobileWeekEntry = (entry) => {
+  const createMobileWeekEntry = (entry, dateKey) => {
     const data = compactEntryData(entry);
     const item = element("article", "timetable-mobile-entry");
-    const detailUrl = courseDetailUrlForMode(data.courseId);
+    const category = state.categoryByCourse.get(entry.courseId);
+    item.dataset.tone = entry.kind === "class" ? global.ClassViewLayout.courseTone(category || "") : "neutral";
+    const detailUrl = courseDetailUrlForMode(data.courseId, entry, dateKey);
     const compact = element(
       detailUrl ? "a" : "div",
       `timetable-mobile-entry__compact${detailUrl ? " timetable-mobile-entry__compact--link" : ""}`,
     );
     if (detailUrl) {
       compact.href = detailUrl;
+      compact.dataset.returnKey = `${dateKey}:${entry.entryId}`;
       compact.setAttribute("aria-label", `${data.title}の授業詳細を見る`);
     }
     const heading = element("span", "timetable-mobile-entry__heading");
@@ -411,6 +488,7 @@
     if (data.meta) {
       compact.append(element("span", "timetable-mobile-entry__meta", data.meta));
     }
+    if (entry.notes?.length) compact.append(element("span", "timetable-mobile-entry__meta", arrayText(entry.notes)));
     if (detailUrl) {
       const arrow = element("span", "timetable-mobile-entry__arrow", "→");
       arrow.setAttribute("aria-hidden", "true");
@@ -441,7 +519,25 @@
 
   const emptyState = (message) => {
     const stateNode = element("div", "empty-state timetable-empty-state");
-    stateNode.append(element("p", "empty-state__title", message));
+    const firstUse = needsPersonalSetup();
+    stateNode.classList.toggle("timetable-empty-state--setup", firstUse);
+    stateNode.append(element("p", "empty-state__title", firstUse
+      ? "履修を設定すると、自分の時間割が表示されます。"
+      : message));
+    if (firstUse && !personalSettingsButton.disabled) return stateNode;
+    const selected = toLocalDate(state.selectedDate);
+    let closest = null;
+    for (const key of state.availableDates) {
+      const date = parseCalendarDate(key);
+      if (!date) continue;
+      if (!closest || Math.abs(toLocalDate(date) - selected) < Math.abs(toLocalDate(closest) - selected)) closest = date;
+    }
+    if (closest) {
+      const jump = element("button", "cv-secondary", "近くの登録日へ");
+      jump.type = "button";
+      jump.addEventListener("click", () => selectDate(closest, { expandMobileDay: true }));
+      stateNode.append(jump);
+    }
     return stateNode;
   };
 
@@ -450,22 +546,40 @@
     timetable: state.manifest?.version || null,
   });
 
-  const homeroomLabel = (id) => state.manifest?.homerooms?.find(
+  const homeroomLabel = (id) => enrollmentManifest()?.homerooms?.find(
     (item) => item.id === id,
   )?.label || id;
 
   const refreshPersonalModel = () => {
     if (!personal || !personalUi || !state.manifest || !state.selectedDate) return;
     state.personalModel = personalUi.buildModel({
-      manifest: state.manifest,
+      manifest: enrollmentManifest(),
       dateKey: formatDateKey(state.selectedDate),
-      courses: state.courses,
-      entries: state.allEntries,
+      courses: enrollmentCourses(),
+      entries: enrollmentEntries(),
       profileLoad: state.profileLoad,
       gradeFilter: state.gradeFilter,
       categoryFilter: state.categoryFilter,
+      categoryOptions: enrollmentCategories(),
       dataVersion: currentDataVersion(),
+      compareDates: Boolean(state.presentation),
     });
+  };
+
+  const setupIssue = () => {
+    const manifest = enrollmentManifest();
+    const period = personal.periodContextForDate(formatDateKey(state.selectedDate), manifest);
+    if (!period.valid) return state.presentation
+      ? "表示日は発表用の資料範囲外です。登録週に戻ると履修を設定できます。"
+      : manifest.termPeriods?.length ? "表示日は登録済みの学期期間外です。学期内の日付を選ぶと履修を設定できます。"
+      : "学校の学期期間が未設定のため、履修設定は現在利用できません。";
+    if (!manifest.homerooms?.length) return "所属組が未登録のため、履修設定は現在利用できません。";
+    const current = manifest.termPeriods.find(({ term }) => term === period.currentPeriod.term);
+    const inPeriod = (month) => month >= current.startDate.slice(0, 7) && month <= current.endDate.slice(0, 7);
+    const missing = [...state.failedMonths].some(inPeriod);
+    if (missing || state.courseDataFailed) return "履修に必要なデータを読み込めませんでした。再試行してください。";
+    if (!state.manifest.months.some(inPeriod)) return "この学期の時間割が未登録のため、履修設定は現在利用できません。";
+    return "";
   };
 
   const renderPersonalUi = () => {
@@ -473,9 +587,15 @@
     const model = state.personalModel;
     const profile = model?.profile;
     const isPersonal = state.displayMode === "personal";
+    pageRoot.dataset.scope = state.displayMode;
+    layout.rememberSchedule(state.personalView);
     personalModeButton.setAttribute("aria-pressed", String(isPersonal));
     schoolModeButton.setAttribute("aria-pressed", String(!isPersonal));
-    personalSettingsButton.textContent = profile ? "設定を変更" : "自分の時間割を設定";
+    personalSettingsButton.textContent = profile ? "履修を編集" : "自分の時間割を設定";
+    const unavailable = setupIssue();
+    personalSettingsButton.disabled = Boolean(unavailable);
+    personalSettingsButton.setAttribute("aria-describedby", "personal-timetable-status");
+    personalModeButton.setAttribute("aria-describedby", "personal-timetable-status");
     personalProfileSummary.textContent = profile
       ? `${profile.grade}年 / ${homeroomLabel(profile.homeroomId)} / ${profile.term === "first" ? "前期" : "後期"}`
       : "";
@@ -483,9 +603,9 @@
 
     let statusMessage = state.interactionMessage;
     if (!statusMessage && model?.profileStatus === "unavailable") {
-      statusMessage = "ブラウザ保存を利用できないため、学校全体の時間割を表示しています。";
+      statusMessage = "このブラウザでは設定を保存できません。学校全体の時間割は確認できます。";
     } else if (!statusMessage && ["malformed", "unsupported", "needs-reconfiguration"].includes(model?.profileStatus)) {
-      statusMessage = "保存済みの設定を現在の形式で利用できません。学校全体表示のまま、学年と所属組を再設定してください。";
+      statusMessage = "保存済みの設定を読み込めませんでした。履修を設定し直してください。";
     } else if (!statusMessage && model?.reason === "term-unresolved") {
       statusMessage = "表示日の期間を解決できません。以前の履修は適用せず、学校全体表示へ切り替えて確認できます。";
     } else if (!statusMessage && model?.reason === "period-reconfiguration-required") {
@@ -498,17 +618,27 @@
         unresolved ? `対象学年・組が未確認の時間割項目が${unresolved}件あります。` : "",
       ].filter(Boolean).join(" ");
     }
-    personalStatus.textContent = statusMessage;
+    personalStatus.textContent = unavailable || statusMessage;
   };
 
   let renderVersion = 0;
+  const dayNotes = (parts) => state.monthDocuments.get(monthKey(parts))?.dayNotes?.[formatDateKey(parts)] || [];
+  const renderDayNotes = (notes) => {
+    const list = element("ul", "cv-day-notes");
+    for (const note of notes) list.append(element("li", "", note));
+    return list;
+  };
   const renderDay = async (version) => {
     const entries = await getEntriesForDate(state.selectedDate);
     if (version !== renderVersion) return;
-    dateHeading.textContent = formatLongDate(state.selectedDate);
+    const { year, month, day } = state.selectedDate;
+    const yearLabel = year === new Date().getFullYear() ? "" : `${year}年`;
+    dateHeading.textContent = `${yearLabel}${month}月${day}日（${DAY_NAMES[toLocalDate(state.selectedDate).getDay()]}）`;
     document.title = `${formatLongDate(state.selectedDate)}の時間割 | ClassView`;
+    const notes = dayNotes(state.selectedDate);
     if (!entries.length) {
       contentRoot.replaceChildren(emptyState("この日の時間割は登録されていません。"));
+      if (notes.length && !needsPersonalSetup()) contentRoot.append(renderDayNotes(notes));
       return;
     }
 
@@ -519,34 +649,39 @@
       section.append(createPeriodHeader(key));
       const list = element("div", "timetable-period__entries");
       if (periodEntries.length) {
-        periodEntries.forEach((entry) => list.append(createEntry(entry)));
+        periodEntries.forEach((entry) => list.append(createEntry(entry, formatDateKey(state.selectedDate))));
       } else {
-        list.append(element("p", "timetable-period__empty", "この時限の登録はありません。"));
+        list.append(element("p", "timetable-period__empty", "空き"));
       }
       section.append(list);
       schedule.append(section);
     });
+    if (notes.length) schedule.append(renderDayNotes(notes));
     contentRoot.replaceChildren(schedule);
   };
 
   const loadWeek = async () => {
     const weekStart = startOfWeek(state.selectedDate);
     const dates = Array.from({ length: 7 }, (_, index) => addDays(weekStart, index));
-    await Promise.all([...new Set(dates.map(monthKey))].map(loadMonth));
     const entriesByDate = new Map();
-    await Promise.all(
-      dates.map(async (dateParts) => {
-        entriesByDate.set(formatDateKey(dateParts), await getEntriesForDate(dateParts));
-      }),
-    );
-    return { weekStart, dates, entriesByDate };
+    const failedDates = new Set();
+    const results = await Promise.allSettled(dates.map(getEntriesForDate));
+    results.forEach((result, index) => {
+      const key = formatDateKey(dates[index]);
+      if (result.status === "rejected") failedDates.add(key);
+      entriesByDate.set(key, result.status === "fulfilled" ? result.value : []);
+    });
+    return { weekStart, dates, entriesByDate, failedDates };
   };
 
-  const renderWeekTable = (dates, entriesByDate, periodKeys) => {
+  const renderWeekTable = (dates, entriesByDate, periodKeys, failedDates) => {
     const wrapper = element("div", dates.length === 7
       ? "timetable-week-desktop timetable-week-desktop--seven-days"
       : "timetable-week-desktop");
     const tableWrapper = element("div", "timetable-week-table-wrapper");
+    tableWrapper.setAttribute("role", "region");
+    tableWrapper.setAttribute("aria-label", "週間時間割");
+    tableWrapper.tabIndex = 0;
     const table = element("table", "timetable-week-table");
     const caption = state.displayMode === "personal" ? "自分の週間時間割" : "学校全体の週間時間割";
     table.append(element("caption", "visually-hidden", caption));
@@ -558,6 +693,9 @@
     dates.forEach((dateParts) => {
       const cell = element("th", "", formatShortDate(dateParts));
       cell.scope = "col";
+      if (failedDates.has(formatDateKey(dateParts))) {
+        cell.append(element("span", "timetable-week-table__load-error", "取得失敗"));
+      }
       headRow.append(cell);
     });
     head.append(headRow);
@@ -575,19 +713,31 @@
         const entries = (entriesByDate.get(formatDateKey(dateParts)) || []).filter(
           (entry) => String(entry.period) === key,
         );
-        if (entries.length) entries.forEach((entry) => cell.append(createEntry(entry, true)));
-        else cell.append(element("span", "timetable-week-table__empty", "—"));
+        const dateKey = formatDateKey(dateParts);
+        if (entries.length) entries.forEach((entry) => cell.append(createEntry(entry, dateKey, true)));
         row.append(cell);
       });
       body.append(row);
     });
+    if (dates.some((day) => dayNotes(day).length)) {
+      const row = element("tr");
+      const heading = element("th", "", "備考");
+      heading.scope = "row";
+      row.append(heading);
+      for (const day of dates) {
+        const cell = element("td");
+        if (dayNotes(day).length) cell.append(renderDayNotes(dayNotes(day)));
+        row.append(cell);
+      }
+      body.append(row);
+    }
     table.append(body);
     tableWrapper.append(table);
     wrapper.append(tableWrapper);
     return wrapper;
   };
 
-  const renderWeekMobile = (dates, entriesByDate, periodKeys) => {
+  const renderWeekMobile = (dates, entriesByDate, periodKeys, failedDates) => {
     const wrapper = element("div", "timetable-week-mobile");
     const weekKey = dates.length ? formatDateKey(dates[0]) : "";
     const visibleDateKeys = dates.map(formatDateKey);
@@ -616,7 +766,7 @@
           "timetable-mobile-day__date",
           `${dateParts.month}/${dateParts.day} ${DAY_NAMES[toLocalDate(dateParts).getDay()]}曜日`,
         ),
-        element("span", "timetable-mobile-day__count", `${dayEntries.length}件`),
+        element("span", "timetable-mobile-day__count", failedDates.has(dateKey) ? "取得失敗" : `${dayEntries.length}件`),
       );
       const action = element(
         "span",
@@ -632,7 +782,8 @@
       panel.id = panelId;
       panel.hidden = !isExpanded;
       if (!dayEntries.length) {
-        panel.append(element("p", "timetable-mobile-day__empty", "この日の登録はありません。"));
+        panel.append(element("p", "timetable-mobile-day__empty",
+          failedDates.has(dateKey) ? "この日の時間割を取得できませんでした。" : "この日の登録はありません。"));
       } else {
         periodKeys.forEach((key) => {
           const entries = dayEntries.filter((entry) => String(entry.period) === key);
@@ -640,11 +791,12 @@
           const period = element("section", "timetable-mobile-period");
           period.append(createPeriodHeader(key, "h4"));
           const list = element("div", "timetable-mobile-period__entries");
-          entries.forEach((entry) => list.append(createMobileWeekEntry(entry)));
+          entries.forEach((entry) => list.append(createMobileWeekEntry(entry, dateKey)));
           period.append(list);
           panel.append(period);
         });
       }
+      if (dayNotes(dateParts).length) panel.append(renderDayNotes(dayNotes(dateParts)));
       button.addEventListener("click", () => {
         state.mobileExpandedDateKeys = toggleExpandedDateKeys(
           state.mobileExpandedDateKeys,
@@ -662,21 +814,22 @@
   };
 
   const renderWeek = async (version) => {
-    const { weekStart, dates, entriesByDate } = await loadWeek();
+    const { weekStart, dates, entriesByDate, failedDates } = await loadWeek();
     if (version !== renderVersion) return;
-    const visibleDates = dates.slice(0, weekDayCount(entriesByDate, weekStart));
+    const unknownWeekend = dates.slice(5).some((date) => failedDates.has(formatDateKey(date)));
+    const visibleDates = dates.slice(0, unknownWeekend ? 7 : weekDayCount(entriesByDate, weekStart));
     const allEntries = visibleDates.flatMap((dateParts) => entriesByDate.get(formatDateKey(dateParts)) || []);
     const weekEnd = visibleDates.at(-1);
     dateHeading.textContent = formatWeekRange(weekStart, weekEnd);
     document.title = `${formatDateKey(weekStart)}の週の時間割 | ClassView`;
-    if (!allEntries.length) {
+    if (!allEntries.length && !failedDates.size) {
       contentRoot.replaceChildren(emptyState("この週の時間割は登録されていません。"));
       return;
     }
     const periodKeys = sortedPeriodKeys(allEntries);
     contentRoot.replaceChildren(
-      renderWeekTable(visibleDates, entriesByDate, periodKeys),
-      renderWeekMobile(visibleDates, entriesByDate, periodKeys),
+      renderWeekTable(visibleDates, entriesByDate, periodKeys, failedDates),
+      renderWeekMobile(visibleDates, entriesByDate, periodKeys, failedDates),
     );
   };
 
@@ -685,21 +838,44 @@
     contentRoot.replaceChildren(element("p", "loading", "時間割を読み込んでいます…"));
   };
 
+  const retryNotice = (message) => {
+    const notice = element("div", "timetable-retry");
+    const retry = element("button", "cv-secondary", "再試行");
+    retry.type = "button";
+    retry.addEventListener("click", async () => {
+      retry.disabled = true;
+      if (!state.personalWizard) {
+        setLoading();
+        await initialize();
+        return;
+      }
+      await Promise.all([readMonths(true), state.courseDataFailed ? readCourses() : null]);
+      await render();
+    });
+    notice.append(element("p", "error-message", message), retry);
+    return notice;
+  };
+
   const renderError = () => {
-    dateHeading.textContent = "時間割";
-    contentRoot.replaceChildren(
-      element("p", "error-message", "時間割データを読み込めませんでした。時間をおいて再度お試しください。"),
-    );
+    if (!state.personalWizard) dateHeading.textContent = "時間割";
+    contentRoot.replaceChildren(retryNotice("時間割データを読み込めませんでした。"));
   };
 
   const render = async () => {
     if (!state.personalWizard) return;
     const version = ++renderVersion;
     renderPersonalUi();
+    updateNavigationLabels();
+    const available = needsPersonalSetup() ? state.allEntries : filterEntries(state.allEntries);
+    state.availableDates = new Set(available.map((entry) => entry.dateKey));
+    state.calendar?.sync();
     setLoading();
     try {
-      if (state.mode === "day") await renderDay(version);
+      if (viewMode() === "day") await renderDay(version);
       else await renderWeek(version);
+      if (version === renderVersion && (state.failedMonths.size || state.courseDataFailed)) {
+        contentRoot.prepend(retryNotice("一部のデータを取得できませんでした。"));
+      }
     } catch (error) {
       if (version !== renderVersion) return;
       console.error("時間割の表示に失敗しました。", error);
@@ -710,11 +886,23 @@
   };
 
   const updateNavigationLabels = () => {
-    const isDay = state.mode === "day";
+    const isDay = viewMode() === "day";
+    viewSwitch.hidden = state.displayMode !== "personal" || needsPersonalSetup();
+    schoolWeekDetails.hidden = state.displayMode !== "school";
+    pageRoot.classList.toggle("school-week-compact", state.displayMode === "school" && !state.schoolWeekDetailed);
+    schoolWeekDetails.setAttribute("aria-pressed", String(state.schoolWeekDetailed));
     pageRoot?.classList.toggle("timetable-page--week", !isDay);
-    previousButton.textContent = isDay ? "← 前の日" : "← 前の週";
+    previousButton.textContent = "‹";
+    previousButton.setAttribute("aria-label", isDay ? "前の日" : "前の週");
+    previousButton.title = previousButton.getAttribute("aria-label");
     todayButton.textContent = isDay ? "今日" : "今週";
-    nextButton.textContent = isDay ? "次の日 →" : "次の週 →";
+    nextButton.textContent = "›";
+    nextButton.setAttribute("aria-label", isDay ? "次の日" : "次の週");
+    nextButton.title = nextButton.getAttribute("aria-label");
+    dayButton.textContent = "日";
+    dayButton.setAttribute("aria-label", "日表示");
+    weekButton.textContent = "週";
+    weekButton.setAttribute("aria-label", "週間表示");
     dayButton.setAttribute("aria-pressed", String(isDay));
     weekButton.setAttribute("aria-pressed", String(!isDay));
   };
@@ -722,21 +910,26 @@
   const updateUrl = (replace = false) => {
     const url = new URL(window.location.href);
     url.searchParams.set("date", formatDateKey(state.selectedDate));
-    if (state.mode === "week") url.searchParams.set("view", "week");
+    url.searchParams.set("scope", state.displayMode);
+    if (state.displayMode === "school" || state.personalView) url.searchParams.set("view", viewMode());
     else url.searchParams.delete("view");
     window.history[replace ? "replaceState" : "pushState"]({}, "", url);
   };
 
-  const selectDate = (dateParts, { replace = false, updateHistory = true } = {}) => {
+  const selectDate = (dateParts, { replace = false, updateHistory = true, expandMobileDay = false } = {}) => {
     if (!parseCalendarDate(formatDateKey(dateParts))) return;
     if (
-      state.mode === "week" &&
+      viewMode() === "week" &&
       state.selectedDate &&
       formatDateKey(startOfWeek(state.selectedDate)) !== formatDateKey(startOfWeek(dateParts))
     ) {
       resetMobileWeekExpansion();
     }
     state.selectedDate = dateParts;
+    if (expandMobileDay && viewMode() === "week") {
+      state.mobileWeekKey = formatDateKey(startOfWeek(dateParts));
+      state.mobileExpandedDateKeys = [...new Set([...state.mobileExpandedDateKeys, formatDateKey(dateParts)])];
+    }
     if (updateHistory) updateUrl(replace);
     void render();
   };
@@ -759,106 +952,114 @@
     const params = new URLSearchParams(window.location.search);
     const parsed = parseCalendarDate(params.get("date"));
     if (parsed) return parsed;
-    return demoMode ? parseCalendarDate(DEMO_DEFAULT_DATE) : fromDate(new Date());
+    return fromDate(new Date());
   };
 
   const initialMode = () => {
-    const params = new URLSearchParams(window.location.search);
-    return params.get("view") === "week" ? "week" : "day";
+    const view = new URLSearchParams(window.location.search).get("view");
+    return view === "day" || view === "week" ? view : null;
   };
 
-  dayButton.addEventListener("click", () => {
-    if (state.mode === "day") return;
-    state.mode = "day";
-    updateNavigationLabels();
-    updateUrl();
-    void render();
-  });
-  weekButton.addEventListener("click", () => {
-    if (state.mode === "week") return;
-    state.mode = "week";
+  const selectPersonalView = (view) => {
+    if (state.displayMode !== "personal" || viewMode() === view) return;
+    state.personalView = view;
     resetMobileWeekExpansion();
-    updateNavigationLabels();
     updateUrl();
     void render();
+  };
+  dayButton.addEventListener("click", () => selectPersonalView("day"));
+  weekButton.addEventListener("click", () => selectPersonalView("week"));
+  schoolWeekDetails.addEventListener("click", () => {
+    state.schoolWeekDetailed = !state.schoolWeekDetailed;
+    updateNavigationLabels();
   });
   previousButton.addEventListener("click", () =>
-    selectDate(addDays(state.selectedDate, state.mode === "day" ? -1 : -7)),
+    selectDate(addDays(state.selectedDate, viewMode() === "day" ? -1 : -7)),
   );
   nextButton.addEventListener("click", () =>
-    selectDate(addDays(state.selectedDate, state.mode === "day" ? 1 : 7)),
+    selectDate(addDays(state.selectedDate, viewMode() === "day" ? 1 : 7)),
   );
-  todayButton.addEventListener("click", () => selectDate(fromDate(new Date())));
+  todayButton.addEventListener("click", () =>
+    selectDate(fromDate(new Date()), { expandMobileDay: state.displayMode === "school" }),
+  );
 
   const openSetup = () => {
-    state.personalWizard?.open();
+    if (!state.personalWizard) return;
+    const unavailable = setupIssue();
+    if (unavailable) {
+      personalStatus.textContent = unavailable;
+      return;
+    }
+    state.personalWizard.open();
+  };
+
+  const changeScope = (scope) => {
+    const previousView = viewMode();
+    state.displayMode = scope;
+    if (viewMode() !== previousView) resetMobileWeekExpansion();
+    updateUrl(true);
   };
 
   personalSettingsButton.addEventListener("click", openSetup);
   personalModeButton.addEventListener("click", () => {
-    if (!state.personalModel?.profile) {
-      openSetup();
-      return;
-    }
-    state.displayMode = "personal";
+    changeScope("personal");
     state.interactionMessage = "";
     void render();
   });
   schoolModeButton.addEventListener("click", () => {
-    state.displayMode = "school";
+    changeScope("school");
     state.interactionMessage = "";
     void render();
   });
   window.addEventListener("popstate", () => {
+    state.personalWizard?.pause();
+    const previousView = viewMode();
+    const scope = new URLSearchParams(window.location.search).get("scope");
+    state.displayMode = personalUi.initialDisplayMode(scope);
+    if (state.displayMode === "personal") state.personalView = initialMode();
     const nextSelectedDate = initialDate();
-    const nextMode = initialMode();
     const weekChanged =
       state.selectedDate &&
       formatDateKey(startOfWeek(state.selectedDate)) !==
         formatDateKey(startOfWeek(nextSelectedDate));
-    if (state.mode !== nextMode || (nextMode === "week" && weekChanged)) {
+    if (previousView !== viewMode() || (viewMode() === "week" && weekChanged)) {
       resetMobileWeekExpansion();
     }
     state.selectedDate = nextSelectedDate;
-    state.mode = nextMode;
-    updateNavigationLabels();
+    updateUrl(true);
     void render();
   });
 
   const initialize = async () => {
-    if (demoBanner) demoBanner.hidden = !demoMode;
-    if (demoModeLink) demoModeLink.closest(".demo-mode-entry").hidden = demoMode;
-    document.body.classList.toggle("is-demo-mode", demoMode);
     state.selectedDate = initialDate();
-    state.mode = initialMode();
     updateNavigationLabels();
-    updateUrl(true);
     try {
       if (!personal || !personalUi || !personalWizardApi) throw new Error("Personal timetable modules are unavailable");
       const manifest = await fetchJson(manifestUrl);
       if (typeof manifest?.version !== "string" || !manifest.version) {
         throw new Error("Invalid timetable manifest version");
       }
-      const [periods, courseDocument, siteVersionDocument] = await Promise.all([
+      if (!Array.isArray(manifest.months)) throw new Error("Invalid timetable manifest months");
+      state.manifest = manifest;
+      const [periods, presentation] = await Promise.all([
         fetchJson(new URL(`periods.json?v=${encodeURIComponent(manifest.version)}`, DATA_ROOT)),
-        fetchJson(coursesUrl),
-        fetchJson(siteVersionUrl).catch(() => ({ version: null })),
+        readPresentation(manifest),
+        readCourses(),
+        readMonths(),
       ]);
       validateBaseData(manifest, periods);
       state.manifest = manifest;
       state.periods = periods;
-      state.courses = Array.isArray(courseDocument?.courses) ? courseDocument.courses : [];
-      state.siteVersion = typeof siteVersionDocument?.version === "string" ? siteVersionDocument.version : null;
-      const monthlyDocuments = await Promise.all(manifest.months.map(loadMonth));
-      state.allEntries = monthlyDocuments.flatMap((monthly) =>
-        personal.flattenTimetableDays(monthly?.days),
-      );
+      state.presentation = presentation;
+      const presentationNote = document.querySelector("#presentation-enrollment-note");
+      presentationNote.hidden = !presentation;
+      state.siteVersion = global.ClassViewSiteLoader?.version || null;
       const storageResult = personal.resolveBrowserStorage(global);
-      state.profileStorage = demoMode
-        ? createKeyMappedStorage(storageResult.storage, personal.STORAGE_KEY, DEMO_PROFILE_STORAGE_KEY)
+      state.profileStorage = presentation
+        ? createKeyMappedStorage(storageResult.storage, personal.STORAGE_KEY, PRESENTATION_PROFILE_STORAGE_KEY)
         : storageResult.storage;
       state.profileLoad = storageResult.status === "ready"
-        ? personal.loadProfile(state.profileStorage, { homerooms: manifest.homerooms })
+        ? personal.loadProfile(state.profileStorage, { homerooms: enrollmentManifest().homerooms })
         : { status: "unavailable", profile: null, error: storageResult.error };
       if (state.profileLoad.status === "migrated") {
         const migrationSave = personal.saveProfile(state.profileStorage, state.profileLoad.profile);
@@ -868,17 +1069,19 @@
       }
       state.personalWizard = personalWizardApi.createController({
         getContext: () => ({
-          manifest: state.manifest,
+          manifest: enrollmentManifest(),
           periods: state.periods,
-          courses: state.courses,
-          entries: state.allEntries,
+          courses: enrollmentCourses(),
+          categoryOptions: enrollmentCategories(),
+          entries: enrollmentEntries(),
+          presentation: Boolean(state.presentation),
           dateKey: formatDateKey(state.selectedDate),
           dataVersion: currentDataVersion(),
         }),
         getSavedProfile: () => state.personalModel?.profile || state.profileLoad.profile,
-        getCourseDetailUrl: (courseId) => courseDetailUrlForMode(courseId, personalReturnUrl()),
+        getCourseDetailUrl: (courseId, entry) => courseDetailUrlForMode(courseId, entry, entry?.dateKey, personalReturnUrl()),
         draftStorage: resolveSessionStorage(),
-        draftKey: demoMode ? DEMO_PERSONAL_DRAFT_STORAGE_KEY : PERSONAL_DRAFT_STORAGE_KEY,
+        draftKey: presentation ? PRESENTATION_DRAFT_STORAGE_KEY : PERSONAL_DRAFT_STORAGE_KEY,
         saveProfile: async (profile) => {
           const saved = personal.saveProfile(state.profileStorage, profile);
           if (!saved.saved) {
@@ -888,7 +1091,7 @@
             };
           }
           state.profileLoad = { status: "ready", profile, error: null };
-          state.displayMode = "personal";
+          changeScope("personal");
           state.interactionMessage = "設定を保存しました。";
           await render();
           return { saved: true };
@@ -897,19 +1100,34 @@
           if (result !== "saved") state.interactionMessage = "";
         },
       });
-      state.displayMode = personalUi.initialDisplayMode(state.profileLoad);
-      global.ClassViewCalendar.attach({
+      const requestedScope = new URLSearchParams(window.location.search).get("scope");
+      state.displayMode = personalUi.initialDisplayMode(requestedScope);
+      state.personalView = (state.displayMode === "personal" && initialMode()) || layout.savedPersonalView();
+      state.calendar = global.ClassViewCalendar.attach({
         selectedDate: () => state.selectedDate,
         selectDate,
-        datesWithEntries: new Set(state.allEntries.map((entry) => entry.dateKey)),
+        viewMode,
+        datesWithEntries: () => state.availableDates,
       });
       showUpdatedAt();
-      await render();
-      state.personalWizard.resumePending();
       const currentUrl = new URL(window.location.href);
-      if (currentUrl.searchParams.has("resumePersonal")) {
+      const resume = currentUrl.searchParams.has("resumePersonal");
+      if (resume) {
         currentUrl.searchParams.delete("resumePersonal");
         window.history.replaceState({}, "", currentUrl);
+      }
+      updateUrl(true);
+      const saved = layout.savedView("timetable");
+      state.schoolWeekDetailed = saved?.schoolWeekDetailed === true;
+      if (viewMode() === "week" && Array.isArray(saved?.expanded)) {
+        state.mobileWeekKey = formatDateKey(startOfWeek(state.selectedDate));
+        state.mobileExpandedDateKeys = saved.expanded;
+      }
+      await render();
+      layout.restoreView(saved);
+      const navigation = performance.getEntriesByType("navigation")[0]?.type;
+      if (!setupIssue() && (resume || ["reload", "back_forward"].includes(navigation))) {
+        state.personalWizard.resumePending(resume);
       }
     } catch (error) {
       console.error("時間割データの読み込みに失敗しました。", error);
@@ -917,6 +1135,13 @@
       contentRoot.setAttribute("aria-busy", "false");
     }
   };
+
+  window.addEventListener("pagehide", () => {
+    if (state.personalWizard) layout.rememberView("timetable", {
+      expanded: state.mobileExpandedDateKeys,
+      schoolWeekDetailed: state.schoolWeekDetailed,
+    });
+  });
 
   void initialize();
 })(globalThis);

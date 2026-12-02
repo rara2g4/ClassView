@@ -49,6 +49,8 @@
     } else if (name === "arrow-left-right") {
       add("path", { d: "M8 3 4 7l4 4M4 7h16" });
       add("path", { d: "m16 21 4-4-4-4M20 17H4" });
+    } else if (name === "file-text") {
+      add("path", { d: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8ZM14 2v6h6M8 13h8m-8 4h8" });
     } else {
       add("path", { d: "M12 3 2.7 20h18.6L12 3Z" });
       add("path", { d: "M12 9v4M12 17h.01" });
@@ -112,6 +114,11 @@
       conflictCancel: conflictDialog.querySelector("#personal-conflict-cancel"),
     };
 
+    const detailHint = element("span", "personal-wizard-detail-hint", "授業詳細");
+    detailHint.setAttribute("aria-hidden", "true");
+    detailHint.prepend(createIcon("file-text"));
+    dom.candidateCount.after(detailHint);
+
     const state = {
       step: 1,
       grade: null,
@@ -134,14 +141,10 @@
       touchCourseId: "",
     };
 
-    for (const category of personal.OFFICIAL_CATEGORIES) {
-      const option = element("option", "", category);
-      option.value = category;
-      dom.categoryFilter.append(option);
-    }
+    const defaultGradeFilter = () => state.grade === 3 ? personal.ALL_FILTER : state.grade || personal.ALL_FILTER;
 
     const resetSelectionView = () => {
-      state.gradeFilter = state.grade || personal.ALL_FILTER;
+      state.gradeFilter = defaultGradeFilter();
       state.categoryFilter = personal.ALL_FILTER;
       state.undo = [];
       state.linkedCourseId = "";
@@ -152,6 +155,7 @@
     const currentPageKey = () => {
       const url = new URL(window.location.href);
       url.searchParams.delete("resumePersonal");
+      url.searchParams.sort();
       return `${url.pathname}${url.search}${url.hash}`;
     };
 
@@ -214,6 +218,8 @@
         entries: state.context.entries,
         profileLoad: { status: "ready", profile: created.profile },
         dataVersion: state.context.dataVersion,
+        compareDates: state.context.presentation,
+        categoryOptions: state.context.categoryOptions,
       });
       return state.model.active;
     };
@@ -239,11 +245,12 @@
       return rebuildDraft(draft.profile.manualSelectedCourseIds);
     };
 
-    const persistDraftForDetail = (returnCourseId, slot) => {
-      if (!state.draftProfile || !state.model?.active) return false;
+    const persistDraft = () => {
+      if (!draftStorage || !state.periodContext?.valid) return false;
+      const { courseId: returnCourseId = "", slot = activeSlot() } = state.detailReturn || {};
       const draft = {
-        schemaVersion: 1,
-        pageKey: currentPageKey(),
+        schemaVersion: 2,
+        pageKey: state.pageKey,
         step: state.step,
         grade: state.grade,
         homeroomId: state.homeroomId,
@@ -252,42 +259,32 @@
         gradeFilter: state.gradeFilter,
         categoryFilter: state.categoryFilter,
         undo: state.undo,
-        manualSelectedCourseIds: [...state.draftProfile.manualSelectedCourseIds],
-        academicYear: state.draftProfile.academicYear,
-        term: state.draftProfile.term,
-        dataVersion: state.draftProfile.dataVersion,
+        manualSelectedCourseIds: state.draftProfile?.manualSelectedCourseIds || [],
+        academicYear: state.context.manifest.academicYear,
+        term: state.periodContext.currentPeriod.term,
+        dataVersion: state.context.dataVersion,
         returnCourseId,
         dialogScrollTop: dom.dialog.scrollTop,
         windowScrollY: window.scrollY,
       };
       try {
-        draftStorage?.setItem?.(draftKey, JSON.stringify(draft));
-        return Boolean(draftStorage?.getItem?.(draftKey));
+        draftStorage.setItem(draftKey, JSON.stringify(draft));
+        return true;
       } catch (_error) {
-        clearDraft();
         return false;
       }
     };
 
-    const restoreDraft = () => {
-      const draft = readDraft();
-      if (!draft) return null;
-      const validIdentity = draft.schemaVersion === 1 &&
-        draft.pageKey === currentPageKey() &&
-        draft.academicYear === state.context.manifest.academicYear &&
-        draft.term === state.periodContext?.currentPeriod?.term &&
-        JSON.stringify(draft.dataVersion) === JSON.stringify(state.context.dataVersion) &&
-        Number.isInteger(draft.grade) &&
-        typeof draft.homeroomId === "string" &&
-        (state.context.manifest.homerooms || []).some(
+    const restoreDraft = (draft) => {
+      const validIdentity = [1, 2].includes(draft.schemaVersion) &&
+        draft.dataVersion?.timetable === state.context.dataVersion.timetable &&
+        (draft.grade === null || [1, 2, 3].includes(draft.grade)) &&
+        (draft.homeroomId === "" || state.context.manifest.homerooms?.some(
           (item) => item.id === draft.homeroomId && item.grade === draft.grade,
-        ) &&
+        )) &&
         Array.isArray(draft.manualSelectedCourseIds) &&
         draft.manualSelectedCourseIds.every((courseId) => typeof courseId === "string");
-      if (!validIdentity) {
-        clearDraft();
-        return null;
-      }
+      if (!validIdentity) return null;
       state.step = Math.min(4, Math.max(1, Number(draft.step) || 1));
       state.grade = draft.grade;
       state.homeroomId = draft.homeroomId;
@@ -296,17 +293,21 @@
         : 1;
       state.period = Number.isInteger(draft.period) ? draft.period : 1;
       resetSelectionView();
-      state.gradeFilter = [1, 2, 3, personal.ALL_FILTER].includes(draft.gradeFilter) ? draft.gradeFilter : state.grade;
-      state.categoryFilter = personal.OFFICIAL_CATEGORIES.includes(draft.categoryFilter) ? draft.categoryFilter : personal.ALL_FILTER;
+      state.gradeFilter = [1, 2, 3, personal.ALL_FILTER].includes(draft.gradeFilter)
+        ? draft.gradeFilter : defaultGradeFilter();
+      state.categoryFilter = state.context.categoryOptions.includes(draft.categoryFilter)
+        ? draft.categoryFilter : personal.ALL_FILTER;
       if (Array.isArray(draft.undo)) {
         state.undo = draft.undo.filter((ids) => Array.isArray(ids) && ids.every((id) => typeof id === "string"));
       }
-      state.message = "授業詳細を開く前の選択内容を復元しました。";
-      if (!rebuildDraft(unique(draft.manualSelectedCourseIds))) {
-        clearDraft();
-        return null;
+      state.message = "履修選択の下書きを復元しました。";
+      if (state.grade && state.homeroomId) {
+        if (!rebuildDraft(unique(draft.manualSelectedCourseIds))) return null;
+      } else {
+        state.draftProfile = null;
+        state.model = null;
+        state.step = state.grade ? Math.min(state.step, 2) : 1;
       }
-      clearDraft();
       return {
         dialogScrollTop: Math.max(0, Number(draft.dialogScrollTop) || 0),
         windowScrollY: Math.max(0, Number(draft.windowScrollY) || 0),
@@ -344,6 +345,10 @@
           state.draftProfile = null;
           state.model = null;
           state.message = "";
+          if (state.context.presentation) {
+            state.homeroomId = state.context.manifest.homerooms.find((item) => item.grade === grade).id;
+            syncDraftIdentity();
+          }
           render();
         },
       ));
@@ -422,11 +427,13 @@
       state.weekday = weekday;
       renderMobileCandidates();
       dom.dayTabs.querySelector(`#personal-day-${weekday}`)?.focus({ preventScroll: true });
+      persistDraft();
     };
     const selectPeriod = (period) => {
       state.period = period;
       renderMobileCandidates();
       dom.periodTabs.querySelector(`#personal-period-${period}`)?.focus({ preventScroll: true });
+      persistDraft();
     };
     const renderTabs = () => {
       const { days, periodNumbers, booked } = state.week;
@@ -549,33 +556,37 @@
       const title = course.title || entry.subjectName || courseId;
       const card = element("article", `personal-wizard-card is-${stateName}`);
       card.dataset.courseId = courseId;
+      card.dataset.tone = global.ClassViewLayout?.courseTone(course.category || "") || "blue";
       const selectButton = element("button", "personal-wizard-card__select");
       selectButton.type = "button";
       selectButton.setAttribute("aria-pressed", String(selected));
       if (required || ineligible) selectButton.setAttribute("aria-disabled", "true");
       if (blocked) selectButton.setAttribute("aria-haspopup", "dialog");
-      const content = element("div", "personal-wizard-card__content");
       const titleRow = element("span", "personal-wizard-card__title-row");
-      const titleLink = element("a", "personal-wizard-card__title", title);
-      titleLink.href = typeof getCourseDetailUrl === "function"
-        ? getCourseDetailUrl(courseId)
+      const detailLink = element("a", "personal-wizard-card__detail-link");
+      detailLink.href = typeof getCourseDetailUrl === "function"
+        ? getCourseDetailUrl(courseId, entry)
         : `course.html?id=${encodeURIComponent(courseId)}`;
-      titleLink.setAttribute("aria-label", `${title}の授業詳細を見る`);
-      titleLink.addEventListener("click", (event) => {
-        if (persistDraftForDetail(courseId, slot)) return;
+      detailLink.title = "授業詳細";
+      detailLink.setAttribute("aria-label", `${title}の授業詳細を見る`);
+      detailLink.append(createIcon("file-text"));
+      detailLink.addEventListener("click", (event) => {
+        state.detailReturn = { courseId, slot };
+        if (persistDraft()) return;
+        state.detailReturn = null;
         event.preventDefault();
         state.message = "授業詳細を開くための選択内容を一時保存できませんでした。この画面で設定を続けてください。";
         state.notice = true;
         renderStatus();
       });
-      titleRow.append(titleLink);
       const mark = element("span", "personal-wizard-card__state");
       mark.append(createIcon(iconName));
-      titleRow.append(mark);
+      titleRow.append(mark, element("span", "personal-wizard-card__title", title));
       const details = [];
       const grades = entry.grades?.filter(Number.isInteger) || [];
       if (grades.length) details.push(`${grades.join("・")}年`);
       if (course.category) details.push(course.category);
+      if (entry.notes?.length) details.push(...entry.notes);
       const occupied = slotsForCourse(courseId);
       if (occupied.length > 1) details.push(`${occupied.length}コマ`);
       const metadata = element("span", "personal-wizard-card__details");
@@ -583,7 +594,7 @@
         metadata.append(element("span", "personal-wizard-card__state-label", stateLabel), " · ");
       }
       metadata.append(details.join(" · "));
-      content.append(titleRow, metadata);
+      selectButton.append(titleRow, metadata);
       const occupancy = occupancyLabel(courseId);
       const conflictLabel = blocked ? candidate.conflicts.map(conflictDescription).join("、") : "";
       selectButton.setAttribute("aria-label", [title, stateLabel, occupancy, conflictLabel].filter(Boolean).join("。"));
@@ -594,7 +605,7 @@
           paintHighlight();
         }
       });
-      card.append(selectButton, content);
+      card.append(selectButton, detailLink);
       return card;
     };
 
@@ -644,6 +655,7 @@
       dom.undo.disabled = !state.undo.length;
       dom.reset.disabled = !state.draftProfile.manualSelectedCourseIds.length;
       dom.candidateCount.textContent = `${visibleCount}科目を表示`;
+      detailHint.hidden = !visibleCount;
       dom.mobileSummary.textContent = `${selectedCount}科目・${booked.size}コマ`;
       dom.weekCandidates.replaceChildren(days.length
         ? weekly.table(state.week, "personal-week-table personal-candidate-table", "履修候補の週間時間割", (cell, slot) => {
@@ -685,17 +697,19 @@
     };
 
     const canContinue = () => {
-      if (state.step === 1) return Boolean(state.grade);
+      if (state.step === 1) return Boolean(state.grade && (!state.context.presentation || state.model?.active));
       if (state.step === 2) return Boolean(state.homeroomId && state.periodContext.valid && state.model?.active);
       if (state.step === 3) return Boolean(state.model?.active && !state.model.conflicts.enrollmentConflicts.length);
       return false;
     };
 
     const render = () => {
+      dialog.querySelector("#presentation-grade-note").hidden = !state.context.presentation;
       renderIdentity();
       dom.steps.forEach((section) => { section.hidden = Number(section.dataset.personalStep) !== state.step; });
       dom.progress.forEach((item) => {
         const step = Number(item.dataset.personalProgress);
+        item.hidden = state.context.presentation && step === 2;
         item.classList.toggle("is-current", step === state.step);
         item.classList.toggle("is-complete", step < state.step);
         item.setAttribute("aria-current", step === state.step ? "step" : "false");
@@ -711,15 +725,29 @@
       dom.next.disabled = !canContinue();
       dom.save.disabled = !state.model?.active || Boolean(state.model?.conflicts.enrollmentConflicts.length);
       dom.error.hidden = true;
+      if (dialog.open) persistDraft();
     };
 
-    const open = ({ restorePending = false } = {}) => {
+    const open = ({ restorePending = false, explicit = false } = {}) => {
       state.context = getContext();
+      state.context.categoryOptions ??= personal.OFFICIAL_CATEGORIES;
       state.periodContext = personal.periodContextForDate(state.context.dateKey, state.context.manifest);
-      const restoredScroll = restorePending ? restoreDraft() : null;
+      const draft = readDraft();
+      const samePeriod = draft && draft.academicYear === state.context.manifest.academicYear &&
+        draft.term === state.periodContext.currentPeriod?.term;
+      if (restorePending && (!samePeriod || (!explicit && draft.pageKey !== currentPageKey()))) return false;
+      const restoredScroll = samePeriod ? restoreDraft(draft) : null;
       if (restorePending && !restoredScroll) return false;
+      dom.categoryFilter.options.length = 1;
+      for (const category of state.context.categoryOptions) {
+        const option = element("option", "", category);
+        option.value = category;
+        dom.categoryFilter.append(option);
+      }
       const saved = getSavedProfile?.() || null;
       dialog.returnValue = "";
+      state.detailReturn = null;
+      state.pageKey = currentPageKey();
       if (!restoredScroll) {
         clearDraft();
         state.step = 1;
@@ -742,22 +770,27 @@
         requestAnimationFrame(() => {
           dialog.scrollTop = restoredScroll.dialogScrollTop;
           window.scrollTo(0, restoredScroll.windowScrollY);
-          findCardControl(restoredScroll.returnCourseId, activeSlot(), ".personal-wizard-card__title")?.focus({ preventScroll: true });
+          const target = restoredScroll.returnCourseId
+            ? findCardControl(restoredScroll.returnCourseId, activeSlot(), ".personal-wizard-card__detail-link")
+            : dialog.querySelector(`[data-personal-step="${state.step}"] h3`);
+          target?.focus({ preventScroll: true });
+          persistDraft();
         });
       } else {
         (dom.gradeChoices.querySelector("input:checked") || dom.gradeChoices.querySelector("input"))?.focus();
+        persistDraft();
       }
       return true;
     };
 
     dom.back.addEventListener("click", () => {
-      state.step = Math.max(1, state.step - 1);
+      state.step = state.context.presentation && state.step === 3 ? 1 : Math.max(1, state.step - 1);
       state.message = "";
       render();
     });
     dom.next.addEventListener("click", () => {
       if (!canContinue()) return;
-      state.step = Math.min(4, state.step + 1);
+      state.step = state.context.presentation && state.step === 1 ? 3 : Math.min(4, state.step + 1);
       state.message = "";
       state.notice = false;
       render();
@@ -774,16 +807,27 @@
         dom.save.disabled = false;
         return;
       }
+      clearDraft();
       dialog.close("saved");
     });
-    dialog.querySelectorAll("[data-personal-close]").forEach((button) => button.addEventListener("click", () => dialog.close("cancel")));
+    dialog.querySelectorAll("[data-personal-close]").forEach((button) => {
+      button.textContent = "破棄";
+      button.setAttribute("aria-label", "下書きを破棄して閉じる");
+      button.addEventListener("click", () => {
+        clearDraft();
+        dialog.close("discarded");
+      });
+    });
     dialog.addEventListener("close", () => {
-      clearDraft();
+      if (["saved", "discarded"].includes(dialog.returnValue)) clearDraft();
       onClose?.(dialog.returnValue);
     });
-    dialog.addEventListener("cancel", () => { dialog.returnValue = "cancel"; });
-    window.addEventListener("pageshow", () => {
-      if (dialog.open) clearDraft();
+    dialog.addEventListener("cancel", () => {
+      persistDraft();
+      dialog.returnValue = "paused";
+    });
+    window.addEventListener("pagehide", () => {
+      if (dialog.open) persistDraft();
     });
 
     const updateFilters = (grade, category) => {
@@ -792,6 +836,7 @@
       state.linkedCourseId = "";
       state.touchCourseId = "";
       renderSelection();
+      persistDraft();
     };
     const applyFilters = () => updateFilters(
       dom.gradeFilter.value === personal.ALL_FILTER ? personal.ALL_FILTER : Number(dom.gradeFilter.value),
@@ -864,7 +909,14 @@
 
     return Object.freeze({
       open,
-      resumePending: () => open({ restorePending: true }),
+      resumePending: (explicit = false) => open({ restorePending: true, explicit }),
+      pause: () => {
+        if (!dialog.open) return;
+        if (conflictDialog.open) conflictDialog.close();
+        if (dom.previewDialog.open) dom.previewDialog.close();
+        persistDraft();
+        dialog.close("paused");
+      },
     });
   };
 

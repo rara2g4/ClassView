@@ -43,6 +43,7 @@ FEEDBACK_COLUMNS: dict[str, dict[str, object]] = {
         "授業内容について、専門的に気になった点があれば具体的に教えてください。",
     ),
     "other_text": _column("その他", "その他、授業改善の参考になる意見があれば教えてください。"),
+    "feedback_text": _column("先生に伝えたいこと", "先生に伝えたいこと"),
 }
 
 FREE_TEXT_KEYS = (
@@ -52,8 +53,8 @@ FREE_TEXT_KEYS = (
     "content_concern_text",
     "other_text",
 )
-REQUIRED_COLUMNS = tuple(key for key in FEEDBACK_COLUMNS if key not in FREE_TEXT_KEYS)
-OPTIONAL_COLUMNS = tuple(key for key in FEEDBACK_COLUMNS if key in FREE_TEXT_KEYS)
+REQUIRED_COLUMNS = tuple(key for key in FEEDBACK_COLUMNS if key not in (*FREE_TEXT_KEYS, "feedback_text"))
+MESSAGE_COLUMNS = ("timestamp", "course_id", "course_title", "academic_year", "feedback_text")
 DIRECT_SCALE_KEYS = (
     "prior_experience",
     "content_understanding",

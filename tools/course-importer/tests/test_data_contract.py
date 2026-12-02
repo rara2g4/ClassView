@@ -36,58 +36,77 @@ class CourseDataContractTests(unittest.TestCase):
             with self.subTest(course_id=course["id"]):
                 self.assertEqual(list(self.validator.iter_errors(course)), [])
 
-    def test_demo_personal_timetable_data_is_schema_compatible_and_separate(self):
-        demo_root = REPO_ROOT / "data" / "demo"
-        courses = json.loads((demo_root / "courses.json").read_text(encoding="utf-8"))
-        for course in courses["courses"]:
-            with self.subTest(course_id=course["id"]):
-                self.assertEqual(list(self.validator.iter_errors(course)), [])
+    def test_presentation_and_real_week_are_schema_compatible_and_separate(self):
+        root = REPO_ROOT / "data"
+        timetable = root / "timetable"
 
-        manifest = json.loads(
-            (demo_root / "timetable" / "manifest.json").read_text(encoding="utf-8")
-        )
-        periods = json.loads(
-            (demo_root / "timetable" / "periods.json").read_text(encoding="utf-8")
-        )
-        month = json.loads(
-            (demo_root / "timetable" / "2026-11.json").read_text(encoding="utf-8")
-        )
-        for document, schema_name in (
-            (manifest, "timetable-manifest.schema.json"),
-            (periods, "timetable-periods.schema.json"),
-            (month, "timetable-month.schema.json"),
+        def load(path):
+            return json.loads(path.read_text(encoding="utf-8"))
+
+        manifest = load(timetable / "manifest.json")
+        presentation = load(root / "presentation-enrollment.json")
+        course_ids = {course["id"] for course in load(root / "courses.json")["courses"]}
+        formats = Draft202012Validator.FORMAT_CHECKER
+        month_schema = Draft202012Validator(load(root / "timetable-month.schema.json"), format_checker=formats)
+        for name, payload in (
+            ("timetable-manifest.schema.json", manifest),
+            ("timetable-periods.schema.json", load(timetable / "periods.json")),
         ):
-            schema = json.loads(
-                (REPO_ROOT / "data" / schema_name).read_text(encoding="utf-8")
-            )
-            self.assertEqual(list(Draft202012Validator(schema).iter_errors(document)), [])
+            Draft202012Validator(load(root / name), format_checker=formats).validate(payload)
+        self.assertEqual(manifest["academicYear"], "2026")
+        self.assertEqual(manifest["termPeriods"], [])
+        self.assertEqual(manifest["homerooms"], [])
+        self.assertEqual(manifest["months"], ["2026-11", "2026-12"])
+        self.assertEqual(presentation["timetableVersion"], manifest["version"])
+        self.assertFalse((root / "demo" / "courses.json").exists())
+        live_entries = {}
+        for month in manifest["months"]:
+            document = load(timetable / f"{month}.json")
+            month_schema.validate(document)
+            live_entries.update(document["days"])
+        self.assertEqual(list(live_entries), ["2026-11-30"] + [f"2026-12-0{i}" for i in range(1, 7)])
+        self.assertEqual([len(rows) for rows in live_entries.values()], [25, 29, 14, 20, 15, 0, 0])
+        events = [row for row in live_entries["2026-12-02"] if row["kind"] == "event"]
+        self.assertEqual([(row["period"], row["courseId"]) for row in events], [(3, None), (4, None)])
+        self.assertTrue(all(row["subjectName"] == "合同企業説明会" for row in events))
+        self.assertTrue(any(row["courseId"] == "kihon" for row in live_entries["2026-12-02"]))
+        sources = presentation["days"]
+        self.assertTrue(all("2026-11-23" <= date <= "2027-01-24" for date in sources))
+        for month in {date[:7] for date in sources}:
+            month_schema.validate({"schemaVersion": 1, "yearMonth": month,
+                "days": {date: rows for date, rows in sources.items() if date.startswith(month)}})
+        candidates = [row for rows in sources.values() for row in rows]
+        self.assertEqual(len({row["courseId"] for row in candidates}), 63)
+        self.assertTrue(all(row["kind"] == "class" and row["homeroomIds"] is None for row in candidates))
+        self.assertLessEqual({row["courseId"] for row in candidates}, course_ids)
+        self.assertEqual(len({row["entryId"] for row in candidates}), len(candidates))
+        self.assertFalse(any(row["subjectName"] == "セキュリティ応用" for row in sources["2026-12-14"]))
+        self.assertTrue(any(row["subjectName"] == "ロボット工学1" for row in sources["2026-11-25"]))
+        self.assertFalse(any(row["subjectName"] == "ロボット工学1" for row in sources["2026-12-02"]))
 
-        production_manifest = json.loads(
-            (REPO_ROOT / "data" / "timetable" / "manifest.json").read_text(encoding="utf-8")
-        )
-        self.assertEqual(production_manifest["termPeriods"], [])
-        self.assertTrue(manifest["termPeriods"])
-        self.assertTrue(all(course["id"].startswith("demo-") for course in courses["courses"]))
-        self.assertGreaterEqual(len(courses["courses"]), 100)
-        self.assertLessEqual(len(courses["courses"]), 140)
-        course_ids = {course["id"] for course in courses["courses"]}
-        self.assertEqual(len(course_ids), len(courses["courses"]))
-        class_entries = [
-            entry
-            for day in month["days"].values()
-            for entry in day
-            if entry["kind"] == "class"
-        ]
-        self.assertLessEqual({entry["courseId"] for entry in class_entries}, course_ids)
-        self.assertEqual(len({entry["entryId"] for entry in class_entries}), len(class_entries))
-        self.assertEqual({entry["courseId"] for entry in class_entries}, course_ids)
-        self.assertEqual({room["grade"] for room in manifest["homerooms"]}, {1, 2, 3})
-        for grade in (1, 2, 3):
-            self.assertGreaterEqual(
-                sum(room["grade"] == grade for room in manifest["homerooms"]),
-                2,
-                f"grade {grade} must have at least two demo homerooms",
-            )
+    def test_presentation_groups_cover_each_course_once(self):
+        root = REPO_ROOT / "data"
+        groups = json.loads((root / "presentation-course-groups.json").read_text(encoding="utf-8"))
+        courses = json.loads((root / "courses.json").read_text(encoding="utf-8"))["courses"]
+        grouped_ids = [course_id for values in groups.values() for course_id in values]
+        self.assertEqual(list(groups), ["プログラム系", "ゲーム", "デザイン", "ドローン", "セキュリティ", "その他"])
+        self.assertCountEqual(grouped_ids, [course["id"] for course in courses])
+        self.assertIn("timetable-2026-7e1688958f87", groups["その他"])  # 進級制作3
+        self.assertIn("drone-advanced-b", groups["ドローン"])
+
+    def test_course_detail_samples_contain_only_lesson_content(self):
+        root = REPO_ROOT / "data"
+        samples = json.loads((root / "course-detail-samples.json").read_text(encoding="utf-8"))
+        courses = {c["id"]: c for c in json.loads((root / "courses.json").read_text(encoding="utf-8"))["courses"]}
+        groups = json.loads((root / "presentation-course-groups.json").read_text(encoding="utf-8"))
+        lesson_fields = {"summary", "learningGoals", "classFlow", "outcomes", "suitableFor",
+                         "topics", "tools", "assignments", "schedule"}
+        self.assertTrue(all(set(samples).intersection(ids) for ids in groups.values()))
+        for course_id, content in samples.items():
+            with self.subTest(course_id=course_id):
+                self.assertEqual(set(content), lesson_fields)
+                self.assertTrue(all(content.values()))
+                self.validator.validate({**courses[course_id], **content})
 
     def test_credits_and_total_hours_are_optional_nonnegative_numbers(self):
         self.assertFalse(self.schema["additionalProperties"])

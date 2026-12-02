@@ -189,8 +189,8 @@ parser は `試験:`、休暇系 keyword、行事系 keyword を限定的に認�
 - profile 未設定、JSON 破損・`schemaVersion` 欠落・型不正を含む profile 契約不適合、整数の未対応 future schema version、storage 利用不能、read/write failure を異なる state として返し、例外で学校全体時間割を停止させない。
 - effective enrollment の public API は必ず current context の `academicYear + term` で period reconcile を行う。保存済み期間と異なる場合や current period がない場合、旧 `manualSelectedCourseIds` を active selection として返さず、再設定が必要な state にする。同期間の unknown course ID は stale selection として残し、別 course へ置換しない。
 - manifestの `termPeriods` は `first` / `second` の明示日付範囲であり、同じ年度datasetに両方を持てる。`resolveTermForDate(date, manifest)` は指定日が範囲内ならtermを、未設定範囲・学期外・不正設定なら `unresolved` を返す。ファイル名、シート名、title、存在する授業日、月から推測しない。
-- manifestはstable ID・学年・表示labelからなる `homerooms` catalogを持つ。entryの `homeroomIds` は `[]` が全所属組、非空配列が明示対象、`null` が未確認であり自動一致しない。`groupTags` は表示・授業内group・compatibility用で、所属組判定には使用しない。同一 `courseId` に別学年・別所属組のentryがあっても、本人に明示一致したentryだけを表示・slot占有・conflictへ使う。
-- `index.html` / `timetable.html` はmoduleを読み込み、未設定時は従来の学校全体表示、設定済み時は個人表示を標準にする。`date`、`view=week`、日/週移動は維持し、profileはURLへ入れない。
+- manifestはstable ID・学年・表示labelからなる `homerooms` catalogを持つ。entryの `homeroomIds` は `[]` が全所属組、非空配列が明示対象、`null` が未確認であり自動一致しない。`groupTags` は表示・授業内group・compatibility用で、所属組判定には使用しない。同一 `courseId` に別学年・別所属組のentryがある場合は、下記の履修対象・所属組の条件を満たすentryを表示・slot占有・conflictへ使う。
+- `index.html` / `timetable.html` の初期画面は個人時間割。PCは週間表示、スマートフォンは日表示を標準とする。`date` と `view=day` / `view=week` で個人時間割の表示日・週を共有できる。学校全体は週間表示で、profileはURLへ入れない。
 
 ### Phase 2 public UI — Current implementation
 
@@ -198,10 +198,10 @@ parser は `試験:`、休暇系 keyword、行事系 keyword を限定的に認�
 - Desktopは週間グリッドと個人時間割を並べ、Mobileは曜日・時限の切替と拡大できる週間プレビューを使う。初期絞り込みには本人の学年を使い、他学年の表示に切り替えても履修対象外の授業は選べない。必修・選択済み・時間競合は色だけでなくlock-keyhole、check-circle、calendar-xでも識別できる。
 - conflictは選択前から制約状態を示し、押すと相手courseと曜日・時限を説明する。競合元がmanual selectionだけの場合は、明示確認後に全競合元の解除とcandidate選択を一括で行える。変更される時限と空く時限を表示する。選択・解除・入れ替え・リセットは一操作ずつUndoでき、リセット時も必修は維持する。required conflictでは入れ替えを提案せず、required-requiredは自動解決せず学校側data errorとして示す。
 - STEP 1〜3の変更は編集中のdraftとして保持し、STEP 4の明示確定時だけ既存profile keyへ保存する。キャンセルや保存失敗では保存済みprofileを変更しない。
-- STEP 3の授業名linkから既存の`course.html`へ移動できる。遷移時の編集中draftはmode別の`sessionStorage`へ一時保存し、同じtabで戻った場合だけ復元する。通常版とデモ版の一時keyを分離し、復元・キャンセル・保存時に正式profile keyへ暗黙保存しない。
+- 履修選択の編集中draftは正式用と発表用で分けて`sessionStorage`へ保存する。同じタブで画面を移動した場合や再読み込みした場合に、同じ年度・学期の編集を復元できる。確定保存と明示的な破棄でdraftを消去する。学年・所属組を変更した場合は新しい組み合わせの候補を作り、別学期のdraftを引き継がない。
 - current termが`unresolved`の場合は旧履修を適用せず、仮の学期境界を入力させない。設定完了を制限して理由を表示し、学校全体表示は利用可能にする。
 - stale manual course IDは保存profileから自動削除・置換せず、件数を表示する。`homeroomIds: null`等は本人向けentryやslotへ採用せず、未確認として示す。
-- 開発・検証用Pagesの初期modeと `?demo=1` は架空の `data/demo/` だけを読み、同じ4段階UI・履修・競合・入れ替え・保存logicを使う。`?demo=0` は通常modeとする。保存keyは `classview.demo.personalTimetable.profile` とし、通常版の `classview.personalTimetable.profile` から分離する。デモの明示 `termPeriods` はfixtureの検証用であり、学校の正式学期境界を示さない。学生向け正式公開時は初期modeを明示的に通常へ戻す。
+- `redesign/v2` の中間発表に限り、正式な学期・所属組が両方未設定でPDF由来の時間割と候補の版が一致するとき、対象学年だけで選択できる。所属組・必修を判定せず、競合は資料上で開講日と時限が重なる場合に示す。正式用・発表用・旧デモの保存を相互に読み込まない。正式な設定が投入された後は通常の所属組・期間判定を使用する。
 
 ### Profile and enrollment period — Project rule
 
@@ -231,6 +231,7 @@ parser は `試験:`、休暇系 keyword、行事系 keyword を限定的に認�
 
 ### Course selection and conflicts — Project rule
 
+- 3年生は、対象学年が1〜3年のいずれかと明示された授業を手動で履修選択できる。所属組の条件は適用し、必修として自動反映する授業とその枠には本人の学年を適用する。
 - 選択済み course が占有する全曜日・時限と candidate が占有する全曜日・時限を比較し、1時限でも intersection があれば conflict とする。
 - conflict する candidate は、選択操作前から選択不可であること、競合元の授業名、競合する曜日・時限を確認できるようにし、原則選択不可とする。
 - 競合元がmanual selectionだけの場合、学生が解除対象を確認して承認したときに限り、全占有時限を再判定した上で競合元の解除とcandidate選択を一括更新できる。required courseをこの操作で解除しない。
@@ -249,7 +250,7 @@ parser は `試験:`、休暇系 keyword、行事系 keyword を限定的に認�
 ### Candidate filters — Project rule
 
 - 対象学年 filter の machine-readable source は timetable entry の `grades` とする。
-- 3年生は3年生向けを中心に確認し、必要に応じて2年生・1年生向け course を追加表示できるようにする。filter は履修可能性そのものを変更しない。
+- 3年生には初期状態で全学年の履修候補を表示し、必要に応じて学年で絞り込めるようにする。filter は履修可能性そのものを変更しない。
 - 授業分野は1 course につき主な分野を1つとし、既存の `course.category` を正式な filter source とする方向とする。
 - 学年・分野 filter は未選択 candidate を探すための補助機能であり、必修と選択済み course を意図せず見失わせない。
 - filter 条件外の選択済み course も選択状態を維持し、conflict 判定では引き続き全占有時限を使用する。
@@ -358,9 +359,11 @@ strict mode では `proposed` を禁止する。support mode でも、ID、title
 ### Current implementation
 
 - 公開授業詳細は、course ID、授業名、年度を事前入力した共通 Google Form への link を生成する。
+- フォームでは事前入力項目と自由記述1欄を表示する。回答は先生が授業改善のために確認する。
 - 管理ツールは Google Sheets からダウンロードした UTF-8 CSV を取り込む。Google Forms/Sheets API との直接同期はない。
 - CSV そのものは保存せず、正規化した個別回答を Git 管理外 `feedback-data/feedback.json` に保存する。
 - 同一 response ID は重複登録しない。未受講回答は保持するが集計対象から除外する。
+- 自由記述1欄の回答と旧アンケート回答を同じ CSV から読み込める。新形式の回答は受講有無を判定せず、管理画面の個別回答で確認し、旧アンケートの公開用集計には含めない。
 - 個別回答、自由記述、職員メモ、確認状態は公開用集計へ含めない。
 - 公開用集計は集計対象回答 3 件以上で生成でき、回答数、学習成果集計、難易度、課題量、授業形式の分布だけを含む。
 - 現行集計は総合点やランキングを生成しない。

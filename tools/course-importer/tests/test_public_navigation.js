@@ -14,9 +14,11 @@ const courseHtml = read("course.html");
 const courseListSource = read("js/course-list.js");
 const courseDetailSource = read("js/course-detail.js");
 
-// ルートは同じ時間割ロジックを使う日表示で、一覧ロジックを読み込まない。
+// ルートは個人時間割を入口とし、授業一覧のロジックを読み込まない。
 assert.match(indexHtml, /class="page-shell timetable-page"/);
-assert.match(indexHtml, /id="day-view-button"[^>]+aria-pressed="true"/);
+assert.match(indexHtml, /class="timetable-view-switch"[^>]+hidden/);
+assert.match(indexHtml, /id="week-view-button"[^>]+aria-pressed="true"/);
+assert.match(indexHtml, /id="personal-mode-button"[^>]+aria-pressed="true"/);
 assert.match(indexHtml, /data-site-src="js\/timetable\.js"/);
 assert.doesNotMatch(indexHtml, /data-site-src="js\/course-list\.js"/);
 
@@ -45,15 +47,16 @@ assert.doesNotMatch(courseListSource, /element\("a", "course-card__link"/);
 assert.doesNotMatch(courseListSource, /"詳細を見る"\)/);
 
 // 詳細ページの「授業一覧へ戻る」も移行先を参照する。
-assert.match(courseDetailSource, /\|\| "courses\.html"/);
-assert.match(courseDetailSource, /\.\/data\/demo\/courses\.json/);
+assert.match(courseDetailSource, /const courseListUrl = returnUrl \|\| "courses\.html"/);
+assert.doesNotMatch(courseDetailSource, /\.\/data\/demo\//);
 assert.match(courseDetailSource, /履修選択へ戻る/);
 assert.match(courseDetailSource, /dataset\.courseReturn/);
 
-// 個人時間割では授業名リンクとカード本体の履修操作を別要素として扱う。
+// 履修選択のボタンと授業詳細リンクは独立した操作として扱う。
 const wizardSource = read("js/personal-timetable-wizard.js");
 assert.match(wizardSource, /element\("article", `personal-wizard-card/);
 assert.match(wizardSource, /element\("button", "personal-wizard-card__select"\)/);
-assert.match(wizardSource, /element\("a", "personal-wizard-card__title", title\)/);
+assert.match(wizardSource, /element\("a", "personal-wizard-card__detail-link"\)/);
+assert.match(wizardSource, /card\.append\(selectButton, detailLink\)/);
 
 console.log("Public navigation tests passed.");

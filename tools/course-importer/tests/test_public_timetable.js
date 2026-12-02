@@ -41,11 +41,6 @@ assert.equal(api.kindLabel("class"), "");
 assert.equal(api.courseDetailUrl("after-effects-a"), "course.html?id=after-effects-a");
 assert.equal(api.courseDetailUrl("course id"), "course.html?id=course%20id");
 assert.equal(api.courseDetailUrl(null), "");
-assert.equal(api.isDemoMode("?demo=1"), true);
-assert.equal(api.isDemoMode("?demo=0"), false);
-assert.equal(api.isDemoMode("?date=2026-11-02"), true);
-assert.equal(api.isDemoMode("?date=2026-11-02", false), false);
-
 const storageValues = new Map([
   ["classview.personalTimetable.profile", "normal-profile"],
 ]);
@@ -54,16 +49,16 @@ const storage = {
   setItem: (key, value) => storageValues.set(key, value),
   removeItem: (key) => storageValues.delete(key),
 };
-const demoStorage = api.createKeyMappedStorage(
+const presentationStorage = api.createKeyMappedStorage(
   storage,
   "classview.personalTimetable.profile",
-  "classview.demo.personalTimetable.profile",
+  "classview.presentation2026.personalTimetable.profile",
 );
-demoStorage.setItem("classview.personalTimetable.profile", "demo-profile");
-assert.equal(demoStorage.getItem("classview.personalTimetable.profile"), "demo-profile");
+presentationStorage.setItem("classview.personalTimetable.profile", "presentation-profile");
+assert.equal(presentationStorage.getItem("classview.personalTimetable.profile"), "presentation-profile");
 assert.equal(storage.getItem("classview.personalTimetable.profile"), "normal-profile");
-demoStorage.removeItem("classview.personalTimetable.profile");
-assert.equal(storage.getItem("classview.demo.personalTimetable.profile"), null);
+presentationStorage.removeItem("classview.personalTimetable.profile");
+assert.equal(storage.getItem("classview.presentation2026.personalTimetable.profile"), null);
 
 const monday = { year: 2025, month: 4, day: 21 };
 const weekdays = new Map();
@@ -130,7 +125,7 @@ assert.equal(classEntry.title, "情報デザイン");
 assert.equal(classEntry.audience, "1・2年 / A組・B組");
 assert.equal(classEntry.room, "PC室");
 assert.equal(classEntry.instructor, "山田先生");
-assert.equal(classEntry.meta, "1・2年 / A組・B組 · PC室");
+assert.equal(classEntry.meta, "1・2年 / A組・B組 · PC室 · 山田先生");
 assert.equal(classEntry.courseId, "information-design");
 assert.equal(classEntry.kind, "");
 
@@ -154,9 +149,8 @@ assert.equal(source.includes("localStorage"), false);
 assert.equal(source.includes('cache: "no-store"'), false);
 assert.match(source, /cache: "no-cache"/);
 assert.match(source, /\.\/data\/timetable\//);
-assert.match(source, /\.\/data\/demo\/timetable\//);
-assert.match(source, /classview\.demo\.personalTimetable\.profile/);
-assert.match(source, /const DEMO_DEFAULT_ENABLED = true/);
+assert.doesNotMatch(source, /\.\/data\/demo\//);
+assert.match(source, /classview\.presentation2026\.personalTimetable\.profile/);
 assert.match(source, /course\.html\?id=/);
 assert.match(source, /periods\.json\?v=/);
 assert.match(source, /\$\{key\}\.json\?v=/);
@@ -168,8 +162,8 @@ assert.match(source, /expandedDateKeysForWeek/);
 assert.match(source, /isExpanded \? "折りたたむ" : "開く"/);
 assert.match(source, /action\.textContent = nextExpanded \? "折りたたむ" : "開く"/);
 assert.equal(source.includes("initialExpandedDateKey"), false);
-assert.match(source, /searchParams\.set\("view", "week"\)/);
-assert.match(source, /params\.get\("view"\) === "week"/);
+assert.match(source, /searchParams\.set\("view", viewMode\(\)\)/);
+assert.match(source, /\.get\("view"\)/);
 assert.match(source, /createMobileWeekEntry/);
 assert.match(source, /ClassViewPersonalTimetable/);
 assert.match(source, /ClassViewPersonalTimetableUi/);
