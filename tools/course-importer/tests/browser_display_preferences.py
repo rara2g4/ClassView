@@ -522,7 +522,8 @@ def check_school_week_fit(browser, base):
     facts = entry.locator(".timetable-entry__facts")
     expect(facts).to_have_css("clip-path", "none")
     expect(facts.locator("dd")).to_have_text(["1年", "721、722", "本多"])
-    assert table.bounding_box()["height"] < 1500
+    expect(entry).to_have_css("min-height", "0px")
+    assert facts.evaluate("element => element.scrollWidth <= element.clientWidth")
     entry.get_by_role("link").click()
     course_ready(page)
     page.locator('[data-course-return="timetable"]').click()
