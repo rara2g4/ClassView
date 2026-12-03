@@ -142,27 +142,35 @@
   }
 
   if (params.get("from") === "catalog") courses.setAttribute("aria-current", "page");
-  links.replaceChildren(
-    destination("personal-mode-button", "personal", "自分の時間割"),
-    labelled(courses, "search", "授業を探す"),
-  );
-  labelled(settings, "settings", "表示設定");
-
-  const shell = element("div", "cv-shell");
-  const context = element("div", "cv-context");
-  const actions = element("div", "cv-sidebar-actions");
-  const secondaryNavigation = element("nav", "cv-secondary-navigation");
-  secondaryNavigation.setAttribute("aria-label", "補助ナビゲーション");
-  secondaryNavigation.append(destination("school-mode-button", "school", "学校全体の時間割"));
-  const support = element("div", "cv-support");
-  sidebar.replaceChildren(brand, links, actions, context, support);
-  actions.append(secondaryNavigation, settings);
+  const staticShell = sidebar.closest(".cv-shell");
+  const context = sidebar.querySelector(".cv-context") || element("div", "cv-context");
+  const actions = sidebar.querySelector(".cv-sidebar-actions") || element("div", "cv-sidebar-actions");
+  const support = sidebar.querySelector(".cv-support") || element("div", "cv-support");
+  if (staticShell) {
+    const personal = links.querySelector("a:not([href='courses.html'])");
+    const school = actions.querySelector(".cv-secondary-navigation a");
+    if (personal) personal.href = scheduleUrl("personal");
+    if (school) school.href = scheduleUrl("school");
+  } else {
+    // A previously cached page can still be paired with an updated site version.
+    links.replaceChildren(
+      destination("personal-mode-button", "personal", "自分の時間割"),
+      labelled(courses, "search", "授業を探す"),
+    );
+    labelled(settings, "settings", "表示設定");
+    const secondaryNavigation = element("nav", "cv-secondary-navigation");
+    secondaryNavigation.setAttribute("aria-label", "補助ナビゲーション");
+    secondaryNavigation.append(destination("school-mode-button", "school", "学校全体の時間割"));
+    sidebar.replaceChildren(brand, links, actions, context, support);
+    actions.append(secondaryNavigation, settings);
+    const shell = element("div", "cv-shell");
+    sidebar.before(shell);
+    shell.append(sidebar, root);
+    document.documentElement.classList.add("classview-v2");
+  }
   brand.href = scheduleUrl("personal");
-  sidebar.before(shell);
-  shell.append(sidebar, root);
-  document.documentElement.classList.add("classview-v2");
 
-  function mountSchedule() {
+  function moveLegacyScheduleControls() {
     const title = element("div", "cv-date-stack");
     const toolbar = root.querySelector(".timetable-toolbar");
     const right = element("div", "cv-toolbar-right");
@@ -184,7 +192,10 @@
     root.querySelector(".timetable-date-row").remove();
     root.querySelector(".personal-timetable-controls").remove();
     support.append(summary, root.querySelector(".timetable-notice"));
+  }
 
+  function mountSchedule() {
+    if (!staticShell) moveLegacyScheduleControls();
     const wizard = document.querySelector("#personal-wizard-dialog");
     const form = wizard.querySelector("#personal-wizard-form");
     const original = wizard.querySelector(".personal-wizard-header");
@@ -209,10 +220,11 @@
   }
 
   function mountCatalog() {
-    const input = document.querySelector("#keyword");
-    input.before(icon("search"));
-    context.append(filters);
-    const trigger = contextToggle("絞り込み", filters.id);
+    if (!staticShell) {
+      document.querySelector("#keyword").before(icon("search"));
+      context.append(filters);
+    }
+    const trigger = contextToggle("絞り込み", filters.id, document.querySelector("#course-filter-toggle"));
     trigger.id = "course-filter-toggle";
     const mobile = matchMedia("(max-width: 760px)");
     const clear = document.querySelector("#course-filter-clear");
@@ -224,15 +236,15 @@
     syncFilters();
   }
 
-  function contextToggle(label, controls) {
-    const trigger = element("button", "cv-secondary cv-mobile-context", label);
+  function contextToggle(label, controls, existing = null) {
+    const trigger = existing || element("button", "cv-secondary cv-mobile-context", label);
     trigger.type = "button";
     trigger.setAttribute("aria-controls", controls);
     trigger.setAttribute("aria-expanded", "false");
     trigger.addEventListener("click", () => {
       trigger.setAttribute("aria-expanded", String(context.classList.toggle("is-open")));
     });
-    actions.prepend(trigger);
+    if (!existing) actions.prepend(trigger);
     return trigger;
   }
 

@@ -44,7 +44,7 @@
 | `courses.html` | 授業一覧、検索、分野・授業形式 filter | `js/course-list.js` |
 | `course.html?id=<courseId>` | 授業詳細、単位数・時間数、制作物、feedback link | `js/course-detail.js`、`course-measurements.js`、`course-works.js`、`feedback-form.js` |
 
-`js/site-loader.js` は `data/site-version.json` を `no-cache` で取得し、CSS と page script に同じ version query を付ける。course/works JSON は `no-cache`、時間割は manifest を `no-cache` で読み、manifest version を periods/month JSON の query に使う。
+4つの公開ページは初回描画から新版の共通枠・ナビゲーションをHTMLに持つ。CSS と共通レイアウトのスクリプトは HTML で版を固定する。`js/site-loader.js` は `data/site-version.json` を `no-cache` で読み、ほかの page script の version query に使う。course/works JSON は `no-cache`、時間割は manifest を `no-cache` で読み、manifest version を periods/month JSON の query に使う。
 
 学生向けの共通ナビゲーションとタブ内の閲覧位置は `js/site-layout.js` が管理する。`css/redesign.css` は配色とレイアウトを定義し、個人・学校全体の週間表示は同じ幅の条件で表と曜日別表示を切り替える。授業詳細では、時間割から渡された日付と `entryId` を公開時間割の `courseId` と照合する。発表用の履修候補だけにある枠はPDFの候補データで照合する。
 

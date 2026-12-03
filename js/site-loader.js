@@ -37,27 +37,18 @@
     return normalizeVersion(data?.version);
   };
 
-  const applyStylesheetVersion = (version) => {
-    if (!version) return;
-    for (const stylesheet of document.querySelectorAll("link[data-site-stylesheet]")) {
-      const path = stylesheet.dataset.siteHref;
-      if (!path) continue;
-      const url = versionedUrl(path, version, document.baseURI);
-      if (stylesheet.href !== url) stylesheet.href = url;
-    }
-  };
-
   const loadPageAssets = async () => {
     try {
       version = await loadSiteVersion();
-      applyStylesheetVersion(version);
     } catch (error) {
       console.warn("公開バージョンを確認できないため、通常URLで表示します。", error);
     }
 
     const scripts = [...document.querySelectorAll("script[data-site-src]")];
     // Insertion order still controls execution; downloads can overlap.
-    const results = await Promise.allSettled(scripts.map((placeholder) => loadScript(placeholder.dataset.siteSrc, version)));
+    const results = await Promise.allSettled(scripts.map((placeholder) =>
+      loadScript(placeholder.dataset.siteSrc, placeholder.dataset.siteRevision || version)
+    ));
     if (results[0]?.status === "rejected") throw results[0].reason;
     if (results.at(-1)?.status === "rejected") throw results.at(-1).reason;
   };

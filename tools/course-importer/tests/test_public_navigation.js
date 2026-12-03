@@ -27,12 +27,15 @@ assert.match(coursesHtml, /class="page-shell catalog-page"/);
 assert.match(coursesHtml, /id="course-list"/);
 assert.match(coursesHtml, /data-site-src="js\/course-list\.js"/);
 for (const html of [indexHtml, timetableHtml, courseHtml]) {
-  assert.match(html, /href="courses\.html">授業を探す<\/a>/);
+  assert.match(html, /href="courses\.html"[^>]*>[^\n]*<span>授業を探す<\/span><\/a>/);
 }
-assert.match(coursesHtml, /href="courses\.html" aria-current="page">授業を探す<\/a>/);
+assert.match(coursesHtml, /href="courses\.html" aria-current="page">[^\n]*<span>授業を探す<\/span><\/a>/);
 for (const html of [indexHtml, coursesHtml, timetableHtml, courseHtml]) {
-  assert.match(html, /href="index\.html"[^>]*>時間割<\/a>/);
+  assert.match(html, /href="index\.html" aria-label="ClassView 時間割">ClassView<\/a>/);
   assert.doesNotMatch(html, /href="\/courses\.html"/);
+}
+for (const html of [coursesHtml, courseHtml]) {
+  assert.match(html, /href="index\.html\?scope=personal">[^\n]*<span>自分の時間割<\/span><\/a>/);
 }
 
 // timetable.htmlと日付queryを処理する共通スクリプトは維持する。

@@ -29,8 +29,13 @@ assert.match(source, /cache: "no-cache"/);
 
 for (const htmlName of ["index.html", "courses.html", "course.html", "timetable.html"]) {
   const html = fs.readFileSync(path.join(repoRoot, htmlName), "utf8");
-  assert.match(html, /js\/site-loader\.js\?v=3/);
-  assert.match(html, /data-site-stylesheet/);
+  assert.match(html, /js\/site-loader\.js\?v=4/);
+  assert.match(html, /rel="stylesheet"\s+href="css\/style\.css\?v=[^"]+"/);
+  assert.match(html, /rel="stylesheet"\s+href="css\/redesign\.css\?v=[^"]+"/);
+  assert.doesNotMatch(html, /data-site-stylesheet/);
+  assert.match(html, /<html[^>]*class="classview-v2"/);
+  assert.match(html, /<div class="cv-shell">\s*<header class="site-header">/);
+  assert.match(html, /data-site-src="js\/site-layout\.js" data-site-revision="[^"]+"/);
   assert.match(html, /data-site-src=/);
 }
 

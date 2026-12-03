@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja">
+<html lang="ja" class="classview-v2">
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,66 +10,74 @@
     <script src="js/display-preferences.js?v=2"></script>
     <link
       rel="stylesheet"
-      href="css/style.css?v=20261202T0700364660654Z"
-      data-site-stylesheet
-      data-site-href="css/style.css"
+      href="css/style.css?v=20261203T062400Z"
     >
-    <link rel="stylesheet" href="css/redesign.css?v=20261202T0700364660654Z" data-site-stylesheet data-site-href="css/redesign.css">
-    <script src="js/site-loader.js?v=3" defer></script>
-    <script data-site-src="js/site-layout.js"></script>
+    <link rel="stylesheet" href="css/redesign.css?v=20261203T062400Z">
+    <script src="js/site-loader.js?v=4" defer></script>
+    <script data-site-src="js/site-layout.js" data-site-revision="20261203T062400Z"></script>
     <script data-site-src="js/course-list.js"></script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">本文へ移動</a>
-    <header class="site-header">
-      <div class="site-header__inner">
+    <div class="cv-shell">
+      <header class="site-header">
         <a class="site-name" href="index.html" aria-label="ClassView 時間割">ClassView</a>
         <nav class="site-navigation" aria-label="メインナビゲーション">
-          <a class="site-navigation__link" href="index.html">時間割</a>
-          <a class="site-navigation__link" href="courses.html" aria-current="page">授業を探す</a>
+          <a class="site-navigation__link" href="index.html?scope=personal"><span class="cv-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg></span><span>自分の時間割</span></a>
+          <a class="site-navigation__link" href="courses.html" aria-current="page"><span class="cv-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></span><span>授業を探す</span></a>
         </nav>
-        <button id="display-preferences-button" class="preferences-trigger" type="button" aria-label="表示設定" aria-haspopup="dialog" aria-controls="display-preferences" title="表示設定"><span aria-hidden="true">⚙</span></button>
-      </div>
-    </header>
-
-    <main id="main-content" class="page-shell catalog-page">
-      <h1 class="visually-hidden">授業を探す</h1>
-
-      <section class="search-panel" aria-labelledby="search-heading">
-        <h2 id="search-heading" class="visually-hidden">授業の検索と絞り込み</h2>
-        <div class="filter-field filter-field--keyword">
-          <label for="keyword">キーワード</label>
-          <input
-            id="keyword"
-            name="keyword"
-            type="search"
-            placeholder="授業名、学習内容など"
-            autocomplete="off"
-          >
+        <div class="cv-sidebar-actions">
+          <button id="course-filter-toggle" class="cv-secondary cv-mobile-context" type="button" aria-controls="course-search-filters" aria-expanded="false">絞り込み</button>
+          <nav class="cv-secondary-navigation" aria-label="補助ナビゲーション">
+            <a class="site-navigation__link" href="index.html?scope=school&amp;view=week"><span class="cv-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M11 9v12"/></svg></span><span>学校全体の時間割</span></a>
+          </nav>
+          <button id="display-preferences-button" class="preferences-trigger" type="button" aria-label="表示設定" aria-haspopup="dialog" aria-controls="display-preferences" title="表示設定"><span class="cv-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m10 3 4 0 1 3 3 1 3 2-1 4 1 3-3 3-3-1-1 3h-4l-1-3-3 1-3-3 1-3-1-4 3-2 3-1z"/><circle cx="12" cy="12" r="3"/></svg></span><span>表示設定</span></button>
         </div>
-      </section>
-      <div id="course-search-filters">
-        <details class="cv-filter-group" open>
-          <summary>分野</summary>
-          <fieldset class="filter-list" id="category-filter"><legend class="visually-hidden">分野</legend></fieldset>
-        </details>
-        <details class="cv-filter-group" open>
-          <summary>授業形式</summary>
-          <fieldset class="filter-list" id="style-filter"><legend class="visually-hidden">授業形式</legend></fieldset>
-        </details>
-        <button id="course-filter-clear" class="cv-secondary" type="button" disabled>絞り込み解除</button>
-      </div>
+        <div class="cv-context">
+          <div id="course-search-filters">
+            <details class="cv-filter-group" open>
+              <summary>分野</summary>
+              <fieldset class="filter-list" id="category-filter"><legend class="visually-hidden">分野</legend></fieldset>
+            </details>
+            <details class="cv-filter-group" open>
+              <summary>授業形式</summary>
+              <fieldset class="filter-list" id="style-filter"><legend class="visually-hidden">授業形式</legend></fieldset>
+            </details>
+            <button id="course-filter-clear" class="cv-secondary" type="button" disabled>絞り込み解除</button>
+          </div>
+        </div>
+        <div class="cv-support"></div>
+      </header>
 
-      <section class="results" aria-labelledby="results-heading">
-        <p class="cv-catalog-sample-note" hidden>「参考例」は、授業内容のイメージを伝えるための架空の例です。</p>
-        <div class="results-header">
-          <h2 id="results-heading" class="visually-hidden">授業一覧</h2>
-          <p id="result-count" class="result-count" aria-live="polite">読み込み中です</p>
-        </div>
-        <div id="course-list" class="course-grid" aria-busy="true">
-          <p class="loading">授業情報を読み込んでいます。</p>
-        </div>
-      </section>
-    </main>
+      <main id="main-content" class="page-shell catalog-page">
+        <h1 class="visually-hidden">授業を探す</h1>
+
+        <section class="search-panel" aria-labelledby="search-heading">
+          <h2 id="search-heading" class="visually-hidden">授業の検索と絞り込み</h2>
+          <div class="filter-field filter-field--keyword">
+            <label for="keyword">キーワード</label>
+            <span class="cv-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></span>
+            <input
+              id="keyword"
+              name="keyword"
+              type="search"
+              placeholder="授業名、学習内容など"
+              autocomplete="off"
+            >
+          </div>
+        </section>
+
+        <section class="results" aria-labelledby="results-heading">
+          <p class="cv-catalog-sample-note" hidden>「参考例」は、授業内容のイメージを伝えるための架空の例です。</p>
+          <div class="results-header">
+            <h2 id="results-heading" class="visually-hidden">授業一覧</h2>
+            <p id="result-count" class="result-count" aria-live="polite">読み込み中です</p>
+          </div>
+          <div id="course-list" class="course-grid" aria-busy="true">
+            <p class="loading">授業情報を読み込んでいます。</p>
+          </div>
+        </section>
+      </main>
+    </div>
   </body>
 </html>

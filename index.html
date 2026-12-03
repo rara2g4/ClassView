@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja">
+<html lang="ja" class="classview-v2">
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,13 +10,11 @@
     <script src="js/display-preferences.js?v=2"></script>
     <link
       rel="stylesheet"
-      href="css/style.css?v=20261202T0700364660654Z"
-      data-site-stylesheet
-      data-site-href="css/style.css"
+      href="css/style.css?v=20261203T062400Z"
     >
-    <link rel="stylesheet" href="css/redesign.css?v=20261202T0700364660654Z" data-site-stylesheet data-site-href="css/redesign.css">
-    <script src="js/site-loader.js?v=3" defer></script>
-    <script data-site-src="js/site-layout.js"></script>
+    <link rel="stylesheet" href="css/redesign.css?v=20261203T062400Z">
+    <script src="js/site-loader.js?v=4" defer></script>
+    <script data-site-src="js/site-layout.js" data-site-revision="20261203T062400Z"></script>
     <script data-site-src="js/personal-timetable.js"></script>
     <script data-site-src="js/personal-timetable-ui.js"></script>
     <script data-site-src="js/personal-timetable-week.js"></script>
@@ -26,188 +24,188 @@
   </head>
   <body>
     <a class="skip-link" href="#main-content">本文へ移動</a>
-    <header class="site-header">
-      <div class="site-header__inner">
+    <div class="cv-shell">
+      <header class="site-header">
         <a class="site-name" href="index.html" aria-label="ClassView 時間割">ClassView</a>
         <nav class="site-navigation" aria-label="メインナビゲーション">
-          <a class="site-navigation__link" href="index.html" aria-current="page">時間割</a>
-          <a class="site-navigation__link" href="courses.html">授業を探す</a>
+          <button id="personal-mode-button" type="button" aria-pressed="true"><span class="cv-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg></span><span>自分の時間割</span></button>
+          <a class="site-navigation__link" href="courses.html"><span class="cv-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></span><span>授業を探す</span></a>
         </nav>
-        <button id="display-preferences-button" class="preferences-trigger" type="button" aria-label="表示設定" aria-haspopup="dialog" aria-controls="display-preferences" title="表示設定"><span aria-hidden="true">⚙</span></button>
-      </div>
-    </header>
+        <div class="cv-sidebar-actions">
+          <button id="calendar-button" class="timetable-navigation-button cv-secondary cv-mobile-context" type="button" aria-controls="timetable-calendar" aria-expanded="false" disabled>カレンダー</button>
+          <nav class="cv-secondary-navigation" aria-label="補助ナビゲーション">
+            <button id="school-mode-button" type="button" aria-pressed="false"><span class="cv-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M11 9v12"/></svg></span><span>学校全体の時間割</span></button>
+          </nav>
+          <button id="display-preferences-button" class="preferences-trigger" type="button" aria-label="表示設定" aria-haspopup="dialog" aria-controls="display-preferences" title="表示設定"><span class="cv-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m10 3 4 0 1 3 3 1 3 2-1 4 1 3-3 3-3-1-1 3h-4l-1-3-3 1-3-3 1-3-1-4 3-2 3-1z"/><circle cx="12" cy="12" r="3"/></svg></span><span>表示設定</span></button>
+        </div>
+        <div class="cv-context">
+          <dialog id="timetable-calendar" class="calendar-panel" aria-labelledby="calendar-title">
+            <header class="panel-heading">
+              <h2 id="calendar-title">日付を選択</h2>
+              <button type="button" data-calendar-close aria-label="カレンダーを閉じる">×</button>
+            </header>
+            <div class="calendar-month-nav">
+              <button type="button" data-month-prev aria-label="前の月">‹</button>
+              <strong id="calendar-month" aria-live="polite"></strong>
+              <button type="button" data-month-next aria-label="次の月">›</button>
+            </div>
+            <div class="calendar-weekdays" aria-hidden="true"><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span><span>日</span></div>
+            <div class="calendar-days" role="group" aria-labelledby="calendar-month"></div>
+            <footer class="calendar-footer"><span>● 時間割あり</span><button type="button" data-calendar-today>今週へ</button></footer>
+          </dialog>
+        </div>
+        <div class="cv-support">
+          <p id="personal-profile-summary" class="personal-profile-summary" hidden></p>
+          <details class="timetable-notice">
+            <summary>時間割データについて</summary>
+            <p>最新の変更については、学校からの案内も確認してください。</p>
+            <p id="timetable-updated-at" class="timetable-updated-at" hidden></p>
+          </details>
+        </div>
+      </header>
 
-    <main id="main-content" class="page-shell timetable-page">
-      <h1 class="visually-hidden">時間割</h1>
+      <main id="main-content" class="page-shell timetable-page">
+        <h1 class="visually-hidden">時間割</h1>
 
-      <section class="personal-timetable-controls" aria-label="個人時間割">
-        <div class="personal-timetable-controls__actions">
-          <div class="personal-mode-switch" role="group" aria-label="時間割の対象">
-            <button id="personal-mode-button" type="button" aria-pressed="true">自分の時間割</button>
-            <button id="school-mode-button" type="button" aria-pressed="false">学校全体</button>
+        <p id="presentation-enrollment-note" class="presentation-enrollment-note" hidden>時間割はPDFの11/30〜12/6分。個人時間割は発表用で、対象学年のみを使います。</p>
+        <section class="timetable-toolbar" aria-label="時間割の表示設定">
+          <div class="cv-date-stack">
+            <h2 id="timetable-date-heading" class="timetable-date-heading">時間割を読み込んでいます…</h2>
+            <div class="timetable-date-navigation" role="group" aria-label="表示する日付の移動">
+              <button id="previous-date-button" class="timetable-navigation-button" type="button">← 前の週</button>
+              <button id="today-button" class="timetable-navigation-button" type="button">今週</button>
+              <button id="next-date-button" class="timetable-navigation-button" type="button">次の週 →</button>
+            </div>
           </div>
-          <button id="personal-settings-button" class="personal-settings-button" type="button">自分の時間割を設定</button>
-        </div>
-        <p id="personal-profile-summary" class="personal-profile-summary" hidden></p>
-      </section>
-
-      <p id="presentation-enrollment-note" class="presentation-enrollment-note" hidden>時間割はPDFの11/30〜12/6分。個人時間割は発表用で、対象学年のみを使います。</p>
-
-      <section class="timetable-toolbar" aria-label="時間割の表示設定">
-        <div class="timetable-view-switch" role="group" aria-label="表示方法" hidden>
-          <button id="day-view-button" class="timetable-switch-button" type="button" aria-pressed="false">
-            日表示
-          </button>
-          <button id="week-view-button" class="timetable-switch-button" type="button" aria-pressed="true">
-            週間表示
-          </button>
-        </div>
-        <div class="timetable-date-navigation" role="group" aria-label="表示する日付の移動">
-          <button id="previous-date-button" class="timetable-navigation-button" type="button">← 前の週</button>
-          <button id="today-button" class="timetable-navigation-button" type="button">今週</button>
-          <button id="next-date-button" class="timetable-navigation-button" type="button">次の週 →</button>
-        </div>
-        <button id="school-week-details" class="cv-secondary school-week-details" type="button" aria-controls="timetable-content" aria-pressed="false" hidden>学年・教室を表示</button>
-      </section>
-
-      <div id="personal-timetable-status" class="personal-timetable-status" role="status" aria-live="polite"></div>
-
-      <section class="timetable-results" aria-labelledby="timetable-date-heading">
-        <div class="timetable-date-row">
-          <h2 id="timetable-date-heading" class="timetable-date-heading">時間割を読み込んでいます…</h2>
-          <button id="calendar-button" class="timetable-navigation-button" type="button" aria-haspopup="dialog" aria-controls="timetable-calendar" disabled>カレンダー</button>
-        </div>
-        <dialog id="timetable-calendar" class="calendar-panel" aria-labelledby="calendar-title">
-          <header class="panel-heading">
-            <h2 id="calendar-title">日付を選択</h2>
-            <button type="button" data-calendar-close aria-label="カレンダーを閉じる">×</button>
-          </header>
-          <div class="calendar-month-nav">
-            <button type="button" data-month-prev aria-label="前の月">←</button>
-            <strong id="calendar-month" aria-live="polite"></strong>
-            <button type="button" data-month-next aria-label="次の月">→</button>
+          <div class="cv-toolbar-right">
+            <div class="timetable-view-switch" role="group" aria-label="表示方法" hidden>
+              <button id="day-view-button" class="timetable-switch-button" type="button" aria-pressed="false">
+                日表示
+              </button>
+              <button id="week-view-button" class="timetable-switch-button" type="button" aria-pressed="true">
+                週間表示
+              </button>
+            </div>
+            <button id="personal-settings-button" class="personal-settings-button" type="button">自分の時間割を設定</button>
+            <button id="school-week-details" class="cv-secondary school-week-details" type="button" aria-controls="timetable-content" aria-pressed="false" hidden>学年・教室を表示</button>
           </div>
-          <div class="calendar-weekdays" aria-hidden="true"><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span><span>日</span></div>
-          <div class="calendar-days" role="group" aria-labelledby="calendar-month"></div>
-          <footer class="calendar-footer"><span>● 時間割あり</span><button type="button" data-calendar-today>今週へ</button></footer>
-        </dialog>
-        <div id="timetable-content" class="timetable-content" aria-live="polite" aria-busy="true">
-          <p class="loading">時間割を読み込んでいます…</p>
-        </div>
-      </section>
+        </section>
 
-      <details class="timetable-notice">
-        <summary>時間割データについて</summary>
-        <p>最新の変更については、学校からの案内も確認してください。</p>
-        <p id="timetable-updated-at" class="timetable-updated-at" hidden></p>
-      </details>
+        <div id="personal-timetable-status" class="personal-timetable-status" role="status" aria-live="polite"></div>
 
-      <dialog id="personal-wizard-dialog" class="personal-wizard-dialog" aria-labelledby="personal-wizard-title">
-        <form id="personal-wizard-form" method="dialog">
-          <header class="personal-wizard-header">
-            <div>
-              <h2 id="personal-wizard-title">自分の時間割を設定</h2>
-              <p>設定はこの端末のブラウザに保存されます。</p>
-            </div>
-            <button class="personal-dialog__close" type="button" data-personal-close aria-label="設定を閉じる">×</button>
-          </header>
+        <section class="timetable-results" aria-labelledby="timetable-date-heading">
+          <div id="timetable-content" class="timetable-content" aria-live="polite" aria-busy="true">
+            <p class="loading">時間割を読み込んでいます…</p>
+          </div>
+        </section>
 
-          <ol class="personal-wizard-progress" aria-label="設定手順">
-            <li data-personal-progress="1"><span>1</span>学年</li>
-            <li data-personal-progress="2"><span>2</span>所属組</li>
-            <li data-personal-progress="3"><span>3</span>授業選択</li>
-            <li data-personal-progress="4"><span>4</span>確認・保存</li>
-          </ol>
+        <dialog id="personal-wizard-dialog" class="personal-wizard-dialog" aria-labelledby="personal-wizard-title">
+          <form id="personal-wizard-form" method="dialog">
+            <header class="personal-wizard-header">
+              <div>
+                <h2 id="personal-wizard-title">自分の時間割を設定</h2>
+                <p>設定はこの端末のブラウザに保存されます。</p>
+              </div>
+              <button class="personal-dialog__close" type="button" data-personal-close aria-label="設定を閉じる">×</button>
+            </header>
 
-          <section class="personal-wizard-step" data-personal-step="1">
-            <h3 tabindex="-1">学年を選択してください</h3>
-            <p id="presentation-grade-note" class="presentation-enrollment-note" hidden>発表用の設定です。所属組・必修は判定せず、授業を手動で選びます。</p>
-            <div id="personal-grade-choices" class="personal-choice-grid"></div>
-          </section>
+            <ol class="personal-wizard-progress" aria-label="設定手順">
+              <li data-personal-progress="1"><span>1</span>学年</li>
+              <li data-personal-progress="2"><span>2</span>所属組</li>
+              <li data-personal-progress="3"><span>3</span>授業選択</li>
+              <li data-personal-progress="4"><span>4</span>確認・保存</li>
+            </ol>
 
-          <section class="personal-wizard-step" data-personal-step="2" hidden>
-            <h3 tabindex="-1">所属組を選択してください</h3>
-            <p>時間割データで対象組が明示されている授業だけを使用します。</p>
-            <div id="personal-homeroom-choices" class="personal-choice-grid"></div>
-            <p id="personal-period-notice" class="personal-period-notice" role="status" hidden></p>
-          </section>
+            <section class="personal-wizard-step" data-personal-step="1">
+              <h3 tabindex="-1">学年を選択してください</h3>
+              <p id="presentation-grade-note" class="presentation-enrollment-note" hidden>発表用の設定です。所属組・必修は判定せず、授業を手動で選びます。</p>
+              <div id="personal-grade-choices" class="personal-choice-grid"></div>
+            </section>
 
-          <section class="personal-wizard-step personal-wizard-step--courses" data-personal-step="3" hidden>
-            <h3 class="visually-hidden" tabindex="-1">履修する授業を選択してください</h3>
-            <div class="personal-week-filters">
-              <label>学年 <select id="personal-grade-filter"><option value="all">全学年</option><option value="1">1年生</option><option value="2">2年生</option><option value="3">3年生</option></select></label>
-              <label>分野 <select id="personal-category-filter"><option value="all">すべての分野</option></select></label>
-              <button id="personal-filter-reset" type="button">絞り込み解除</button>
-              <span id="personal-candidate-count" role="status"></span>
-            </div>
-            <div class="personal-week-actions">
-              <button id="personal-undo" type="button" disabled>元に戻す</button>
-              <button id="personal-reset" type="button" disabled>選択をリセット</button>
-            </div>
-            <p id="personal-selection-status" class="personal-selection-status" role="status" aria-live="polite"></p>
-            <div class="personal-wizard-workspace">
-              <div class="personal-wizard-browser">
-                <div id="personal-week-candidates" class="personal-week-candidates"></div>
-                <div class="personal-mobile-candidates">
-                  <div id="personal-day-tabs" class="personal-wizard-tabs" role="tablist" aria-label="曜日"></div>
-                  <div id="personal-period-tabs" class="personal-wizard-tabs personal-wizard-tabs--period" role="tablist" aria-label="時限"></div>
-                  <div id="personal-mobile-slot" role="tabpanel" aria-labelledby="personal-slot-heading">
-                    <h4 id="personal-slot-heading" tabindex="-1"></h4>
-                    <div id="personal-wizard-candidates" class="personal-wizard-candidates"></div>
+            <section class="personal-wizard-step" data-personal-step="2" hidden>
+              <h3 tabindex="-1">所属組を選択してください</h3>
+              <p>時間割データで対象組が明示されている授業だけを使用します。</p>
+              <div id="personal-homeroom-choices" class="personal-choice-grid"></div>
+              <p id="personal-period-notice" class="personal-period-notice" role="status" hidden></p>
+            </section>
+
+            <section class="personal-wizard-step personal-wizard-step--courses" data-personal-step="3" hidden>
+              <h3 class="visually-hidden" tabindex="-1">履修する授業を選択してください</h3>
+              <div class="personal-week-filters">
+                <label>学年 <select id="personal-grade-filter"><option value="all">全学年</option><option value="1">1年生</option><option value="2">2年生</option><option value="3">3年生</option></select></label>
+                <label>分野 <select id="personal-category-filter"><option value="all">すべての分野</option></select></label>
+                <button id="personal-filter-reset" type="button">絞り込み解除</button>
+                <span id="personal-candidate-count" role="status"></span>
+              </div>
+              <div class="personal-week-actions">
+                <button id="personal-undo" type="button" disabled>元に戻す</button>
+                <button id="personal-reset" type="button" disabled>選択をリセット</button>
+              </div>
+              <p id="personal-selection-status" class="personal-selection-status" role="status" aria-live="polite"></p>
+              <div class="personal-wizard-workspace">
+                <div class="personal-wizard-browser">
+                  <div id="personal-week-candidates" class="personal-week-candidates"></div>
+                  <div class="personal-mobile-candidates">
+                    <div id="personal-day-tabs" class="personal-wizard-tabs" role="tablist" aria-label="曜日"></div>
+                    <div id="personal-period-tabs" class="personal-wizard-tabs personal-wizard-tabs--period" role="tablist" aria-label="時限"></div>
+                    <div id="personal-mobile-slot" role="tabpanel" aria-labelledby="personal-slot-heading">
+                      <h4 id="personal-slot-heading" tabindex="-1"></h4>
+                      <div id="personal-wizard-candidates" class="personal-wizard-candidates"></div>
+                    </div>
                   </div>
                 </div>
+                <aside class="personal-weekly-summary" aria-labelledby="personal-weekly-heading">
+                  <div class="personal-weekly-summary__heading">
+                    <h4 id="personal-weekly-heading">個人時間割</h4>
+                    <button id="personal-preview-expand" type="button" aria-haspopup="dialog" aria-controls="personal-preview-dialog">拡大</button>
+                  </div>
+                  <div id="personal-weekly-summary"></div>
+                </aside>
               </div>
-              <aside class="personal-weekly-summary" aria-labelledby="personal-weekly-heading">
-                <div class="personal-weekly-summary__heading">
-                  <h4 id="personal-weekly-heading">個人時間割</h4>
-                  <button id="personal-preview-expand" type="button" aria-haspopup="dialog" aria-controls="personal-preview-dialog">拡大</button>
-                </div>
-                <div id="personal-weekly-summary"></div>
-              </aside>
-            </div>
-          </section>
+            </section>
 
-          <section class="personal-wizard-step" data-personal-step="4" hidden>
-            <h3 tabindex="-1">設定内容を確認してください</h3>
-            <p>「設定を完了」を押すまで、保存済みの時間割は変更されません。</p>
-            <div id="personal-wizard-review"></div>
-          </section>
+            <section class="personal-wizard-step" data-personal-step="4" hidden>
+              <h3 tabindex="-1">設定内容を確認してください</h3>
+              <p>「設定を完了」を押すまで、保存済みの時間割は変更されません。</p>
+              <div id="personal-wizard-review"></div>
+            </section>
 
-          <p id="personal-wizard-error" class="error-message" role="alert" hidden></p>
-          <footer class="personal-wizard-actions">
-            <button id="personal-preview-open" class="button-primary" type="button" hidden aria-haspopup="dialog" aria-controls="personal-preview-dialog">個人時間割を見る <span id="personal-mobile-summary"></span></button>
-            <button type="button" data-personal-close>キャンセル</button>
+            <p id="personal-wizard-error" class="error-message" role="alert" hidden></p>
+            <footer class="personal-wizard-actions">
+              <button id="personal-preview-open" class="button-primary" type="button" hidden aria-haspopup="dialog" aria-controls="personal-preview-dialog">個人時間割を見る <span id="personal-mobile-summary"></span></button>
+              <button type="button" data-personal-close>キャンセル</button>
+              <div>
+                <button id="personal-wizard-back" type="button" hidden>戻る</button>
+                <button id="personal-wizard-next" class="button-primary" type="button">次へ</button>
+                <button id="personal-wizard-save" class="button-primary" type="button" hidden>設定を完了</button>
+              </div>
+            </footer>
+          </form>
+        </dialog>
+
+        <dialog id="personal-preview-dialog" class="personal-preview-dialog" aria-labelledby="personal-preview-title">
+          <header class="personal-weekly-summary__heading">
+            <h2 id="personal-preview-title">個人時間割</h2>
+            <form method="dialog"><button class="personal-dialog__close" aria-label="閉じる">×</button></form>
+          </header>
+          <div id="personal-expanded-preview"></div>
+        </dialog>
+
+        <dialog id="personal-conflict-dialog" class="personal-conflict-dialog" aria-labelledby="personal-conflict-title">
+          <div class="personal-conflict-dialog__body">
+            <div id="personal-conflict-icon" class="personal-conflict-dialog__icon" aria-hidden="true"></div>
             <div>
-              <button id="personal-wizard-back" type="button" hidden>戻る</button>
-              <button id="personal-wizard-next" class="button-primary" type="button">次へ</button>
-              <button id="personal-wizard-save" class="button-primary" type="button" hidden>設定を完了</button>
+              <h2 id="personal-conflict-title">授業を入れ替えますか？</h2>
+              <p id="personal-conflict-message"></p>
+              <div id="personal-conflict-list"></div>
             </div>
-          </footer>
-        </form>
-      </dialog>
-
-      <dialog id="personal-preview-dialog" class="personal-preview-dialog" aria-labelledby="personal-preview-title">
-        <header class="personal-weekly-summary__heading">
-          <h2 id="personal-preview-title">個人時間割</h2>
-          <form method="dialog"><button class="personal-dialog__close" aria-label="閉じる">×</button></form>
-        </header>
-        <div id="personal-expanded-preview"></div>
-      </dialog>
-
-      <dialog id="personal-conflict-dialog" class="personal-conflict-dialog" aria-labelledby="personal-conflict-title">
-        <div class="personal-conflict-dialog__body">
-          <div id="personal-conflict-icon" class="personal-conflict-dialog__icon" aria-hidden="true"></div>
-          <div>
-            <h2 id="personal-conflict-title">授業を入れ替えますか？</h2>
-            <p id="personal-conflict-message"></p>
-            <div id="personal-conflict-list"></div>
           </div>
-        </div>
-        <div class="personal-conflict-dialog__actions">
-          <button id="personal-conflict-cancel" type="button">キャンセル</button>
-          <button id="personal-conflict-replace" class="button-primary" type="button">授業を入れ替える</button>
-        </div>
-      </dialog>
-    </main>
+          <div class="personal-conflict-dialog__actions">
+            <button id="personal-conflict-cancel" type="button">キャンセル</button>
+            <button id="personal-conflict-replace" class="button-primary" type="button">授業を入れ替える</button>
+          </div>
+        </dialog>
+      </main>
+    </div>
   </body>
 </html>

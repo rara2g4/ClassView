@@ -29,6 +29,48 @@ def course_ready(page):
     expect(page.locator("#course")).to_have_attribute("aria-busy", "false")
 
 
+def check_first_paint(browser, base):
+    pages = (
+        ("index.html" + WEEK, "#timetable-content"),
+        ("timetable.html" + WEEK, "#timetable-content"),
+        ("courses.html", "#course-list"),
+        ("course.html?id=kihon", "#course"),
+    )
+    for width, theme in ((1440, "dark"), (390, "light")):
+        for path, content in pages:
+            with browser.new_context(viewport={"width": width, "height": 844}) as context:
+                context.add_init_script(
+                    "localStorage.setItem('classview.displayPreferences', "
+                    + json.dumps(json.dumps({"theme": theme})) + ");"
+                )
+                page = context.new_page()
+                pending = []
+                styles = []
+                page.route("**/data/site-version.json", lambda route: pending.append(route))
+                page.on("request", lambda request: styles.append(request.url) if request.resource_type == "stylesheet" else None)
+                page.goto(base + path, wait_until="domcontentloaded")
+                expect(page.locator("html")).to_have_attribute("data-theme", theme)
+                expect(page.locator(".cv-shell > .site-header")).to_be_visible()
+                expect(page.locator(".site-navigation")).to_contain_text("自分の時間割")
+                expect(page.locator(content)).to_have_attribute("aria-busy", "true")
+                page.evaluate("""async () => {
+                    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+                    window.firstPaintShell = document.querySelector(".cv-shell");
+                }""")
+                assert page.evaluate("typeof window.ClassViewLayout === 'undefined'")
+                assert page.evaluate("getComputedStyle(window.firstPaintShell).display") == ("grid" if width > 760 else "block")
+                assert len(pending) == 1
+                # A slow version check can return a cached older revision or fail entirely.
+                if path.startswith("course.html"):
+                    pending[0].fulfill(status=503)
+                else:
+                    pending[0].fulfill(json={"version": "20261202T0700364660654Z"})
+                expect(page.locator(content)).to_have_attribute("aria-busy", "false")
+                assert page.evaluate("window.firstPaintShell === document.querySelector('.cv-shell')")
+                assert len(styles) == 2, styles
+    print("Passed first paint with delayed version metadata on all four pages and both widths", flush=True)
+
+
 def own_slot(page, mobile, weekday, period):
     if mobile:
         page.locator(f"#personal-day-{weekday}").click()
@@ -328,7 +370,9 @@ def check_presentation(browser, base, width, theme, folder):
     python_detail = base + "course.html?id=timetable-2026-092d90651130"
     page.goto(python_detail)
     course_ready(page)
-    expect(page.locator(".cv-detail-sample-note")).to_contain_text("架空の参考例")
+    expect(page.locator(".cv-detail-sample-note, .course-summary").filter(
+        has_text="架空の参考例"
+    )).to_have_count(1)
     expect(page.locator(".course-summary")).to_contain_text("Pythonの基本文法")
     expect(page.get_by_role("heading", name="到達目標", exact=True)).to_be_visible()
     expect(page.locator(".schedule-list li")).to_have_count(5)
@@ -338,10 +382,10 @@ def check_presentation(browser, base, width, theme, folder):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.locator('[data-course-return="catalog"]').click()
     assert "preview=" not in page.url
-    expect(page.locator(".cv-catalog-sample-note")).to_be_visible()
     expect(page.locator("#result-count")).to_contain_text("119件")
     expect(page.locator(".course-card .cv-course-excerpt")).to_have_count(119)
-    expect(page.locator(".course-card__summary").filter(has_text="参考例")).to_have_count(107)
+    reference_label = page.locator(".course-card__summary, .cv-course-excerpt").filter(has_text="参考例")
+    expect(page.locator(".course-card").filter(has=reference_label)).to_have_count(107)
     java_link = page.get_by_role("link", name="Java2の授業詳細を見る", exact=True)
     java_card = page.locator(".course-card").filter(has=java_link)
     expect(java_card.locator(".cv-course-excerpt")).to_contain_text("予約管理")
@@ -350,12 +394,13 @@ def check_presentation(browser, base, width, theme, folder):
     java_link.click()
     course_ready(page)
     assert "preview=" not in page.url
-    expect(page.locator(".cv-detail-sample-note")).to_be_visible()
+    expect(page.locator(".cv-detail-sample-note, .course-summary").filter(
+        has_text="架空の参考例"
+    )).to_have_count(1)
     expect(page.locator(".course-summary")).to_contain_text("予約管理")
     expect(page.locator(".schedule-list li")).to_have_count(3)
     page.locator('[data-course-return="catalog"]').click()
     expect(page.locator("#keyword")).to_have_value("二重予約")
-    expect(page.locator(".cv-catalog-sample-note")).to_be_visible()
     page.locator("#keyword").fill("基本情報")
     page.locator('.course-card__title-link[href*="id=kihon&"]').click()
     course_ready(page)
@@ -590,6 +635,7 @@ if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=args.browser_path)
         base = args.url.rstrip("/") + "/"
+        check_first_paint(browser, base)
         check_failures(browser, base)
         check_layout_and_grades(browser, base)
         check_school_week_fit(browser, base)
