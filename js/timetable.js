@@ -213,6 +213,7 @@
   const personalSettingsButton = document.querySelector("#personal-settings-button");
   const personalProfileSummary = document.querySelector("#personal-profile-summary");
   const personalStatus = document.querySelector("#personal-timetable-status");
+  const personalSaveStatus = document.querySelector("#personal-save-status");
   const personalWizardApi = global.ClassViewPersonalTimetableWizard;
   const defaultPersonalView = matchMedia("(max-width: 760px)").matches ? "day" : "week";
 
@@ -238,7 +239,6 @@
     categoryFilter: personal?.ALL_FILTER || "all",
     personalModel: null,
     activeCandidateSlot: "",
-    interactionMessage: "",
     personalWizard: null,
   };
 
@@ -287,6 +287,20 @@
     if (className) node.className = className;
     if (text) node.textContent = text;
     return node;
+  };
+
+  let saveNoticeTimer;
+  const clearSaveNotice = () => {
+    window.clearTimeout(saveNoticeTimer);
+    personalSaveStatus.replaceChildren();
+  };
+
+  const showSaveNotice = () => {
+    clearSaveNotice();
+    const check = element("span", "personal-save-status__check", "✓");
+    check.setAttribute("aria-hidden", "true");
+    personalSaveStatus.append(check, element("span", "", "個人時間割の設定を保存しました。"));
+    saveNoticeTimer = window.setTimeout(clearSaveNotice, 4000);
   };
 
   const arrayText = joinTextValues;
@@ -601,16 +615,16 @@
       : "";
     personalProfileSummary.hidden = !profile;
 
-    let statusMessage = state.interactionMessage;
-    if (!statusMessage && model?.profileStatus === "unavailable") {
+    let statusMessage = "";
+    if (model?.profileStatus === "unavailable") {
       statusMessage = "このブラウザでは設定を保存できません。学校全体の時間割は確認できます。";
-    } else if (!statusMessage && ["malformed", "unsupported", "needs-reconfiguration"].includes(model?.profileStatus)) {
+    } else if (["malformed", "unsupported", "needs-reconfiguration"].includes(model?.profileStatus)) {
       statusMessage = "保存済みの設定を読み込めませんでした。履修を設定し直してください。";
-    } else if (!statusMessage && model?.reason === "term-unresolved") {
+    } else if (model?.reason === "term-unresolved") {
       statusMessage = "表示日の期間を解決できません。以前の履修は適用せず、学校全体表示へ切り替えて確認できます。";
-    } else if (!statusMessage && model?.reason === "period-reconfiguration-required") {
+    } else if (model?.reason === "period-reconfiguration-required") {
       statusMessage = "年度または期間が変わっています。以前の履修は適用していません。設定を更新してください。";
-    } else if (!statusMessage && model?.active) {
+    } else if (model?.active) {
       const stale = model.enrollment.staleManualSelectedCourseIds.length;
       const unresolved = model.conflicts.scopeDiagnostics.unknownScopedEntries.length;
       statusMessage = [
@@ -1003,12 +1017,10 @@
   personalSettingsButton.addEventListener("click", openSetup);
   personalModeButton.addEventListener("click", () => {
     changeScope("personal");
-    state.interactionMessage = "";
     void render();
   });
   schoolModeButton.addEventListener("click", () => {
     changeScope("school");
-    state.interactionMessage = "";
     void render();
   });
   window.addEventListener("popstate", () => {
@@ -1092,12 +1104,11 @@
           }
           state.profileLoad = { status: "ready", profile, error: null };
           changeScope("personal");
-          state.interactionMessage = "設定を保存しました。";
           await render();
           return { saved: true };
         },
         onClose: (result) => {
-          if (result !== "saved") state.interactionMessage = "";
+          if (result === "saved") showSaveNotice();
         },
       });
       const requestedScope = new URLSearchParams(window.location.search).get("scope");
@@ -1137,6 +1148,7 @@
   };
 
   window.addEventListener("pagehide", () => {
+    clearSaveNotice();
     if (state.personalWizard) layout.rememberView("timetable", {
       expanded: state.mobileExpandedDateKeys,
       schoolWeekDetailed: state.schoolWeekDetailed,

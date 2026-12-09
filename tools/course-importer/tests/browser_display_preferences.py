@@ -128,11 +128,27 @@ def check_presentation(browser, base, width, theme, folder):
     expect(page.locator(".timetable-view-switch")).to_be_hidden()
     expect(page.locator("#presentation-enrollment-note")).to_contain_text("発表用")
 
-    page.locator("#display-preferences-button").click()
-    page.locator(f'input[name="theme"][value="{theme}"]').check()
+    preferences = page.locator("#display-preferences")
+    preferences_trigger = page.locator("#display-preferences-button")
+    toolbar = page.locator(".timetable-toolbar")
+    closed_top = toolbar.evaluate("el => el.getBoundingClientRect().top + scrollY")
+    preferences_trigger.click()
+    expect(preferences_trigger).to_have_attribute("aria-expanded", "true")
+    expect(preferences).to_be_visible()
+    assert preferences.evaluate("el => el.matches(':popover-open')")
+    assert toolbar.evaluate("el => el.getBoundingClientRect().top + scrollY") == closed_top
+    assert page.locator(":modal").count() == 0
+    panel_box, trigger_box = preferences.bounding_box(), preferences_trigger.bounding_box()
+    gap_above = trigger_box["y"] - (panel_box["y"] + panel_box["height"])
+    gap_below = panel_box["y"] - (trigger_box["y"] + trigger_box["height"])
+    assert 0 < max(gap_above, gap_below) <= 8
+    radio = f'input[name="theme"][value="{theme}"]'
+    preferences.locator(f'label:has({radio})').click()
+    expect(preferences.locator(radio)).to_be_checked()
     expect(page.locator("html")).to_have_attribute("data-theme", theme)
     page.keyboard.press("Escape")
-    expect(page.locator("#display-preferences")).to_be_hidden()
+    expect(preferences).to_be_hidden()
+    expect(preferences_trigger).to_be_focused()
 
     expect(page.locator("#timetable-date-heading")).to_contain_text("12月4日")
     if mobile:
@@ -140,6 +156,9 @@ def check_presentation(browser, base, width, theme, folder):
         expect(page.locator(".timetable-mobile-day__toggle")).to_have_count(5)
         expect(page.locator("#school-week-details")).to_be_hidden()
         page.locator('[aria-controls="timetable-mobile-day-2026-12-02"]').click()
+        mobile_entry = page.locator(".timetable-mobile-entry__compact:visible").first
+        assert mobile_entry.bounding_box()["height"] >= 56
+        expect(mobile_entry.locator(".timetable-mobile-entry__title")).to_have_css("font-weight", "400")
     else:
         expect(page.locator(".timetable-week-desktop")).to_be_visible()
         expect(page.locator(".timetable-week-desktop thead th")).to_have_count(6)
@@ -225,6 +244,7 @@ def check_presentation(browser, base, width, theme, folder):
     cad = card(wednesday, "CAD/CAM演習1")
     robot = card(wednesday, "ロボット工学1")
     expect(robot).to_contain_text("隔週")
+    robot_tone = robot.get_attribute("data-tone")
     pick(cad, mobile)
     pick(robot, mobile)
     selected(cad)
@@ -263,7 +283,11 @@ def check_presentation(browser, base, width, theme, folder):
     expect(overview.locator("time")).to_have_count(2)
     expect(overview.locator('time[datetime="2026-11-25"]')).to_be_visible()
     expect(overview.locator('time[datetime="2026-12-09"]')).to_be_visible()
-    page.locator('[data-course-return="personal"]').click()
+    return_to_selection = page.locator('[data-course-return="personal"]')
+    expect(return_to_selection).to_have_css("color", "rgb(49, 79, 120)" if theme == "light" else "rgb(145, 174, 212)")
+    if mobile:
+        assert return_to_selection.bounding_box()["height"] >= 44
+    return_to_selection.click()
     expect(page.locator('[data-personal-step="3"]')).to_be_visible()
     expect(detail).to_be_focused()
     selected(robot_card)
@@ -272,20 +296,35 @@ def check_presentation(browser, base, width, theme, folder):
     selected(card(own_slot(page, mobile, 3, 2), "ロボット工学1"))
     assert page.evaluate("key => localStorage.getItem(key)", PROFILE) is None
     page.locator("#personal-wizard-next").click()
+    review = page.locator("#personal-wizard-review")
+    week_review = review.locator(".personal-review-week")
+    days_review = review.locator(".personal-review-days")
+    if mobile:
+        expect(week_review).to_be_hidden()
+        expect(days_review.get_by_role("heading")).to_have_text(["火曜日", "水曜日"])
+        wednesday = days_review.locator(".personal-review-day").filter(has_text="水曜日")
+        expect(wednesday.locator(".personal-review-slot__period").first).to_contain_text("1限")
+    else:
+        expect(days_review).to_be_hidden()
+        expect(week_review.get_by_role("columnheader", name="水", exact=True)).to_be_visible()
+        wednesday = week_review
+    robot_review = wednesday.locator(".personal-review-course").filter(has_text="ロボット工学1")
+    expect(robot_review).to_have_count(2)
+    expect(robot_review.first).to_have_attribute("data-tone", robot_tone)
+    expect(review.get_by_text("ゲームデザイン1", exact=True)).to_have_count(0)
+    snapshot(page, folder, f"{width}-{theme}-enrollment-review")
     page.locator("#personal-wizard-save").click()
     expect(page.locator("#personal-wizard-dialog")).to_be_hidden()
     expect(page.locator("#personal-mode-button")).to_have_attribute("aria-pressed", "true")
     timetable_ready(page)
     expect(page.locator("#school-week-details")).to_be_hidden()
-    notice = page.locator("#personal-timetable-status")
-    edit = page.get_by_role("button", name="履修を編集", exact=True)
-    expect(notice).to_have_text("設定を保存しました。")
-    expect(notice).to_have_css("border-top-left-radius", edit.evaluate("el => getComputedStyle(el).borderTopLeftRadius"))
-    edit_box = edit.bounding_box()
-    notice_box = notice.bounding_box()
-    assert notice_box["y"] >= edit_box["y"] + edit_box["height"] + 10
-    assert notice_box["width"] < page.locator(".timetable-toolbar").bounding_box()["width"]
+    notice = page.locator("#personal-save-status")
+    expect(notice.get_by_text("個人時間割の設定を保存しました。", exact=True)).to_be_visible()
+    expect(notice).to_have_css("position", "fixed")
+    box = notice.bounding_box()
+    assert box["x"] >= 0 and box["x"] + box["width"] <= width
     snapshot(page, folder, f"{width}-{theme}-save-notice")
+    expect(notice).to_be_hidden(timeout=5500)
     default_view = "day" if mobile else "week"
     expect(page.locator(f"#{default_view}-view-button")).to_have_attribute("aria-pressed", "true")
     expect(page.locator("#today-button")).to_have_text("今日" if mobile else "今週")
@@ -547,7 +586,7 @@ def check_initial_display(browser, base, mobile):
     print(f"Passed unconfigured personal landing, device default and school week navigation at {width}px", flush=True)
 
 
-def check_school_week_fit(browser, base):
+def check_school_week_density(browser, base):
     ctx = browser.new_context(viewport={"width": 1280, "height": 720})
     page = ctx.new_page()
     page.goto(base + WEEK)
@@ -558,8 +597,14 @@ def check_school_week_fit(browser, base):
     expect(table.locator(".timetable-entry")).to_have_count(103)
     expect(table.locator("tbody tr").last).to_contain_text("備考")
     expect(toggle).to_have_attribute("aria-pressed", "false")
-    assert page.evaluate("document.documentElement.scrollHeight <= innerHeight")
     entry = table.locator(".timetable-entry").filter(has_text="基本情報1").first
+    expect(entry.locator(".timetable-entry__title")).to_have_css("font-weight", "400")
+    standard_height = entry.bounding_box()["height"]
+    page.locator("#display-preferences-button").click()
+    page.locator('#display-preferences label:has(input[name="density"][value="compact"])').click()
+    page.keyboard.press("Escape")
+    assert entry.bounding_box()["height"] < standard_height
+    assert page.evaluate("document.documentElement.scrollHeight <= innerHeight")
     assert "講師 本多" in entry.get_attribute("title")
     expect(entry.locator(".timetable-entry__facts")).to_have_css("clip-path", "inset(50%)")
     toggle.click()
@@ -578,7 +623,7 @@ def check_school_week_fit(browser, base):
     expect(table.locator(".timetable-entry")).to_have_count(103)
     assert page.evaluate("document.documentElement.scrollHeight <= innerHeight")
     ctx.close()
-    print("Passed one-screen school week, course facts and detail return at 1280x720", flush=True)
+    print("Passed school week density, compact fit, course facts and detail return at 1280x720", flush=True)
 
 
 def check_third_year_enrollment(browser, base, mobile):
@@ -638,7 +683,7 @@ if __name__ == "__main__":
         check_first_paint(browser, base)
         check_failures(browser, base)
         check_layout_and_grades(browser, base)
-        check_school_week_fit(browser, base)
+        check_school_week_density(browser, base)
         for mobile in (False, True):
             check_initial_display(browser, base, mobile)
             check_third_year_enrollment(browser, base, mobile)
