@@ -43,23 +43,25 @@
     return String(left?.id || "").localeCompare(String(right?.id || ""), "ja");
   });
 
-  const loadForCourse = async (course) => {
+  const loadForCourse = async (course, reference) => {
     try {
       const response = await fetch(WORKS_DATA_URL, { cache: "no-cache" });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const documentData = await response.json();
       const works = Array.isArray(documentData.works) ? documentData.works : [];
-      const academicYear = normalizeYear(course?.academicYear);
-      return sortWorks(
-        works.filter(
+      const forCourse = (target) => {
+        const academicYear = normalizeYear(target?.academicYear);
+        return works.filter(
           (work) =>
             work &&
-            work.courseId === course?.id &&
+            work.courseId === target?.id &&
             normalizeYear(work.academicYear) === academicYear &&
             hasText(work.title) &&
             (safeImageUrl(work.image) || safeExternalUrl(work.url))
-        )
-      );
+        );
+      };
+      const items = forCourse(course);
+      return sortWorks(items.length || !reference ? items : forCourse(reference));
     } catch (error) {
       console.warn("制作物情報を読み込めなかったため、授業情報のみ表示します。", error);
       return [];
@@ -137,10 +139,10 @@
     return media;
   };
 
-  const createSection = (works) => {
+  const createSection = (works, usesReferenceWorks = false) => {
     if (!Array.isArray(works) || !works.length) return null;
     const section = element("section", "content-section course-works-section");
-    section.append(element("h3", "", "実際の制作物"));
+    section.append(element("h3", "", usesReferenceWorks ? "制作物の参考例" : "実際の制作物"));
     const grid = element("div", "course-works-grid");
 
     works.forEach((work) => {

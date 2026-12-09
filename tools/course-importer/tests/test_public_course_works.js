@@ -90,14 +90,14 @@ assert.equal(api.safeImageUrl("../../../secret.png"), "");
 assert.equal(api.safeImageUrl("/assets/works/file.png"), "");
 
 (async () => {
-  const works = await api.loadForCourse({
-    id: "web-programming",
-    academicYear: "2026",
-  });
+  const course = { id: "web-programming", academicYear: "2026" };
+  const works = await api.loadForCourse(course, { ...course, academicYear: "2027" });
   assert.deepEqual(
     Array.from(works, (work) => work.title),
     ["外部作品", "2026年度の作品"],
   );
+  const referenceWorks = await api.loadForCourse({ id: "timetable-web", academicYear: "2026" }, course);
+  assert.deepEqual(Array.from(referenceWorks, (work) => work.id), Array.from(works, (work) => work.id));
   assert.equal(source.includes("innerHTML"), false);
   assert.match(source, /target = "_blank"/);
   assert.match(source, /noopener noreferrer/);

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import unittest
+from datetime import date, timedelta
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
@@ -60,12 +61,32 @@ class CourseDataContractTests(unittest.TestCase):
         self.assertEqual(presentation["timetableVersion"], manifest["version"])
         self.assertFalse((root / "demo" / "courses.json").exists())
         live_entries = {}
+        live_notes = {}
         for month in manifest["months"]:
             document = load(timetable / f"{month}.json")
             month_schema.validate(document)
             live_entries.update(document["days"])
-        self.assertEqual(list(live_entries), ["2026-11-30"] + [f"2026-12-0{i}" for i in range(1, 7)])
-        self.assertEqual([len(rows) for rows in live_entries.values()], [25, 29, 14, 20, 15, 0, 0])
+            live_notes.update(document.get("dayNotes", {}))
+        start = date(2026, 11, 30)
+        self.assertEqual(list(live_entries), [(start + timedelta(days=i)).isoformat() for i in range(14)])
+        self.assertEqual(
+            [len(rows) for rows in live_entries.values()],
+            [25, 29, 14, 20, 15, 0, 0, 27, 33, 15, 20, 15, 0, 4],
+        )
+        rows = [row for entries in live_entries.values() for row in entries]
+        self.assertEqual(len({row["entryId"] for row in rows}), len(rows))
+        self.assertLessEqual({row["courseId"] for row in rows if row["kind"] == "class"}, course_ids)
+        self.assertEqual(
+            [(row["period"], row["subjectName"]) for row in live_entries["2026-12-09"]
+             if row["subjectBaseName"] == "卒業制作"],
+            [(3, "卒業制作[C]"), (4, "卒業制作[D]")],
+        )
+        self.assertEqual(
+            [(row["period"], row["subjectName"]) for row in live_entries["2026-12-13"]],
+            [(period, "モノづくり3") for period in range(1, 5)],
+        )
+        self.assertEqual(live_notes["2026-12-12"], ["GNSS・QZSSロボットカーコンテスト"])
+        self.assertEqual(live_notes["2026-12-13"], live_notes["2026-12-12"])
         events = [row for row in live_entries["2026-12-02"] if row["kind"] == "event"]
         self.assertEqual([(row["period"], row["courseId"]) for row in events], [(3, None), (4, None)])
         self.assertTrue(all(row["subjectName"] == "合同企業説明会" for row in events))
@@ -94,19 +115,30 @@ class CourseDataContractTests(unittest.TestCase):
         self.assertIn("timetable-2026-7e1688958f87", groups["その他"])  # 進級制作3
         self.assertIn("drone-advanced-b", groups["ドローン"])
 
-    def test_course_detail_samples_contain_only_lesson_content(self):
+    def test_course_detail_samples_use_valid_lesson_content_and_references(self):
         root = REPO_ROOT / "data"
         samples = json.loads((root / "course-detail-samples.json").read_text(encoding="utf-8"))
         courses = {c["id"]: c for c in json.loads((root / "courses.json").read_text(encoding="utf-8"))["courses"]}
         groups = json.loads((root / "presentation-course-groups.json").read_text(encoding="utf-8"))
+        works = json.loads((root / "course-works.json").read_text(encoding="utf-8"))["works"]
+        pictured_courses = {work["courseId"] for work in works if work.get("image")}
+        references = {}
         lesson_fields = {"summary", "learningGoals", "classFlow", "outcomes", "suitableFor",
                          "topics", "tools", "assignments", "schedule"}
         self.assertTrue(all(set(samples).intersection(ids) for ids in groups.values()))
         for course_id, content in samples.items():
             with self.subTest(course_id=course_id):
-                self.assertEqual(set(content), lesson_fields)
+                lesson = {key: value for key, value in content.items() if key != "referenceCourseId"}
+                self.assertEqual(set(lesson), lesson_fields)
                 self.assertTrue(all(content.values()))
-                self.validator.validate({**courses[course_id], **content})
+                self.validator.validate({**courses[course_id], **lesson})
+                if reference_id := content.get("referenceCourseId"):
+                    self.assertNotEqual(reference_id, course_id)
+                    self.assertIn(reference_id, pictured_courses)
+                    self.assertTrue(courses[reference_id]["summary"].strip())
+                    references[course_id] = reference_id
+        self.assertEqual(set(references.values()), pictured_courses)
+        self.assertEqual(references["timetable-2026-e8a55246e835"], "web-programming")
 
     def test_credits_and_total_hours_are_optional_nonnegative_numbers(self):
         self.assertFalse(self.schema["additionalProperties"])
