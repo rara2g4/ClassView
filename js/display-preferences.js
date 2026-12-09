@@ -3,7 +3,7 @@
 
   const key = "classview.displayPreferences";
   const fields = {
-    theme: { label: "外観", options: { light: "ライト", dark: "ダーク", system: "システム設定" } },
+    theme: { label: "外観", options: { light: "ライト", dark: "ダーク", system: "システム" } },
     density: { label: "表示密度", options: { compact: "コンパクト", standard: "標準", roomy: "ゆったり" } },
     textSize: { label: "文字サイズ", options: { small: "小", standard: "標準", large: "大" } },
   };
@@ -36,11 +36,12 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     const trigger = document.querySelector("#display-preferences-button");
-    const panel = document.createElement("dialog");
-    panel.className = "preferences-panel";
-    panel.id = "display-preferences";
-    panel.setAttribute("aria-labelledby", "display-preferences-title");
-    panel.innerHTML = '<header class="panel-heading"><h2 id="display-preferences-title">表示設定</h2><button type="button" aria-label="表示設定を閉じる">×</button></header>';
+    const menu = document.createElement("section");
+    menu.className = "preferences-popover";
+    menu.id = "display-preferences";
+    menu.setAttribute("popover", "auto");
+    menu.setAttribute("aria-label", "表示設定");
+
     const radios = [];
     for (const [name, field] of Object.entries(fields)) {
       const group = document.createElement("fieldset");
@@ -60,14 +61,17 @@
         radios.push(radio);
       }
       group.append(row);
-      panel.append(group);
+      menu.append(group);
     }
+    document.body.append(menu);
+
     const sync = () => {
       for (const radio of radios) radio.checked = preferences[radio.name] === radio.value;
     };
-    panel.addEventListener("change", ({ target }) => {
+    menu.addEventListener("change", ({ target }) => {
       preferences[target.name] = target.value;
       apply();
+      followTrigger();
       try { localStorage.setItem(key, JSON.stringify(preferences)); }
       catch { /* The current page can still use the selected settings. */ }
     });
@@ -76,21 +80,33 @@
       preferences = read();
       apply();
       sync();
+      followTrigger();
     });
     window.addEventListener("pageshow", (event) => {
       if (event.persisted) { preferences = read(); apply(); sync(); }
     });
-    trigger.addEventListener("click", () => {
+    const positionMenu = (anchor) => {
+      const above = anchor.top;
+      const below = window.innerHeight - anchor.bottom;
+      menu.dataset.placement = below < 176 && above > below ? "above" : "below";
+      menu.style.setProperty("--preferences-anchor-left", `${anchor.left}px`);
+      menu.style.setProperty("--preferences-anchor-top", `${above}px`);
+      menu.style.setProperty("--preferences-anchor-bottom", `${below}px`);
+    };
+    const followTrigger = () => {
+      if (!menu.matches(":popover-open")) return;
+      const anchor = trigger.getBoundingClientRect();
+      if (anchor.bottom <= 0 || anchor.top >= window.innerHeight) menu.hidePopover();
+      else positionMenu(anchor);
+    };
+    menu.addEventListener("beforetoggle", (event) => {
+      const open = event.newState === "open";
+      trigger.setAttribute("aria-expanded", String(open));
+      if (!open) return;
       sync();
-      panel.showModal();
-      panel.querySelector("input:checked").focus();
+      positionMenu(trigger.getBoundingClientRect());
     });
-    panel.querySelector("button").addEventListener("click", () => panel.close());
-    panel.addEventListener("click", (event) => {
-      if (event.target !== panel) return;
-      const { left, right, top, bottom } = panel.getBoundingClientRect();
-      if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) panel.close();
-    });
-    document.body.append(panel);
+    window.addEventListener("resize", followTrigger);
+    window.addEventListener("scroll", followTrigger, { passive: true });
   });
 })();

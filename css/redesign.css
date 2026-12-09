@@ -169,7 +169,8 @@
 }
 .cv-shell .cv-secondary-navigation > * { color: var(--cv-muted-text); }
 .cv-shell :is(.site-navigation, .cv-secondary-navigation) > :hover, .cv-shell .preferences-trigger:hover { background: var(--cv-hover); }
-.cv-shell :is(.site-navigation, .cv-secondary-navigation) > :is([aria-current="page"], [aria-pressed="true"]) {
+.cv-shell :is(.site-navigation, .cv-secondary-navigation) > :is([aria-current="page"], [aria-pressed="true"]),
+.cv-shell .preferences-trigger[aria-expanded="true"] {
   background: var(--cv-selected);
   color: var(--color-text);
   font-weight: 650;
@@ -232,6 +233,40 @@
   background: var(--color-panel);
   font-size: .8125rem;
   overflow-wrap: anywhere;
+}
+.personal-save-status:not(:empty) {
+  display: flex;
+  position: fixed;
+  z-index: 8;
+  inset-inline-end: max(16px, env(safe-area-inset-right));
+  inset-block-end: max(16px, env(safe-area-inset-bottom));
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 32px - env(safe-area-inset-left) - env(safe-area-inset-right));
+  padding: 10px 14px;
+  border: 1px solid var(--cv-mark-teal);
+  border-radius: 8px;
+  background: var(--color-panel);
+  color: var(--color-text);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 24%);
+  font-size: .875rem;
+  font-weight: 650;
+  pointer-events: none;
+}
+.personal-save-status__check {
+  display: grid;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--cv-card-teal);
+  color: var(--cv-mark-teal);
+  font-size: 1rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .personal-save-status:not(:empty) { animation: personal-save-appear 140ms ease-out; }
+  @keyframes personal-save-appear { from { opacity: 0; transform: translateY(4px); } }
 }
 .cv-shell .timetable-date-heading {
   margin: 0;
@@ -377,26 +412,43 @@
 
 .cv-shell .timetable-page:where([data-scope="school"]) .timetable-week-table :is(th, td) { padding: 3px 4px; }
 .cv-shell .timetable-page:where([data-scope="school"]) .timetable-week-table td { height: auto; }
+.cv-shell .timetable-page[data-scope="school"] :is(.timetable-entry__title, .timetable-mobile-entry__title) {
+  font-weight: 400;
+}
 .cv-shell .timetable-page[data-scope="school"]:not(.school-week-compact) .timetable-week-table .timetable-entry {
   min-height: 0;
-  padding: 3px 6px;
+  padding: calc(5 * var(--space-unit)) 6px;
 }
 .cv-shell .timetable-page[data-scope="school"]:not(.school-week-compact) .timetable-week-table .timetable-entry__facts {
-  margin-top: 1px;
+  margin-top: calc(3 * var(--space-unit));
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
 .cv-shell .timetable-page[data-scope="school"]:not(.school-week-compact) .timetable-week-table .timetable-entry--compact + .timetable-entry--compact {
-  margin-top: 3px;
+  margin-top: calc(4 * var(--space-unit));
+}
+.cv-shell .school-week-compact {
+  --school-card-padding-block: calc(3 * var(--space-unit));
+  --school-card-gap: calc(2 * var(--space-unit));
+  --school-card-line-height: 1.35;
+}
+:root[data-density="compact"] .cv-shell .school-week-compact {
+  --school-card-padding-block: 1px;
+  --school-card-gap: 1px;
+  --school-card-line-height: 1.25;
 }
 .cv-shell .school-week-compact .timetable-week-table .timetable-entry {
   display: block;
   min-height: 0;
-  padding: 1px 5px;
+  padding: var(--school-card-padding-block) 5px;
   font-size: .75rem;
-  line-height: 1.25;
+  line-height: var(--school-card-line-height);
 }
-.cv-shell .school-week-compact .timetable-entry--compact + .timetable-entry--compact { margin-top: 1px; }
+.cv-shell .school-week-compact .timetable-entry--compact + .timetable-entry--compact { margin-top: var(--school-card-gap); }
+.cv-shell .timetable-page[data-scope="school"] .timetable-mobile-entry__compact {
+  min-height: max(44px, calc(56 * var(--space-unit)));
+  padding-block: calc(12 * var(--space-unit));
+}
 .cv-shell .school-week-compact .timetable-week-table .timetable-entry__title {
   display: inline;
   font-size: inherit;
@@ -513,6 +565,7 @@
 
 .cv-detail-back { margin-bottom: 12px; }
 .cv-detail-back .text-link { min-height: 0; padding: 0; gap: 6px; color: var(--color-subtle); font-size: .75rem; font-weight: 500; text-decoration: none; }
+.cv-detail-back .cv-detail-back-link--personal { color: var(--color-accent); }
 .cv-detail-back .text-link:hover { text-decoration: underline; }
 .cv-shell .course-header h1 { margin: 0; font-size: 1.75rem; line-height: 1.3; letter-spacing: -.7px; overflow-wrap: anywhere; }
 .cv-detail-meta { margin: 8px 0 22px; color: var(--color-subtle); font-size: .8125rem; }
@@ -595,15 +648,95 @@
 .cv-toc a { display: block; padding: 6px 0; color: var(--color-subtle); font-size: .75rem; text-decoration: none; overflow-wrap: anywhere; }
 .cv-toc a:hover { color: var(--color-text); text-decoration: underline; }
 
-.classview-v2 :is(.preferences-panel, .personal-conflict-dialog, .personal-preview-dialog) {
+.classview-v2 :is(.personal-conflict-dialog, .personal-preview-dialog) {
   border: 1px solid var(--color-control-line);
   border-radius: 8px;
   box-shadow: none;
 }
-.classview-v2 .preferences-panel { inset: 0; width: min(440px, calc(100% - 30px)); margin: auto; }
 .classview-v2 dialog::backdrop { background: rgb(0 0 0 / 53%); }
-.classview-v2 .preference-options label { border-radius: var(--cv-radius); }
-.classview-v2 .preference-options input { accent-color: var(--cv-blue); }
+
+.preferences-popover {
+  --preferences-edge: 8px;
+  --preferences-gap: 6px;
+  --preferences-width: min(304px, calc(100% - 2 * var(--preferences-edge)));
+  position: fixed;
+  inset: auto;
+  left: clamp(var(--preferences-edge), var(--preferences-anchor-left), calc(100% - var(--preferences-width) - var(--preferences-edge)));
+  width: var(--preferences-width);
+  margin: 0;
+  padding: 4px 8px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--cv-border);
+  border-radius: 8px;
+  background: var(--color-panel);
+  color: var(--color-text);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 18%);
+}
+.preferences-popover[data-placement="below"] {
+  top: calc(100% - var(--preferences-anchor-bottom) + var(--preferences-gap));
+  max-height: calc(var(--preferences-anchor-bottom) - var(--preferences-gap) - var(--preferences-edge));
+}
+.preferences-popover[data-placement="above"] {
+  bottom: calc(100% - var(--preferences-anchor-top) + var(--preferences-gap));
+  max-height: calc(var(--preferences-anchor-top) - var(--preferences-gap) - var(--preferences-edge));
+}
+.preferences-popover fieldset {
+  position: relative;
+  min-width: 0;
+  margin: 0;
+  padding: 3px 0 3px 4.1rem;
+  border: 0;
+}
+.preferences-popover fieldset + fieldset { border-top: 1px solid var(--color-line); }
+.preferences-popover legend {
+  position: absolute;
+  inset-inline-start: 3px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 0;
+  color: var(--color-subtle);
+  font-size: .75rem;
+  font-weight: 650;
+}
+.preferences-popover .preference-options {
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--cv-radius);
+  background: var(--cv-secondary);
+}
+.preferences-popover .preference-options label {
+  position: relative;
+  flex: 1 0 auto;
+  min-height: 34px;
+  justify-content: center;
+  padding: .18em .42em;
+  border-color: transparent;
+  border-radius: var(--cv-radius);
+  font-size: .76rem;
+  white-space: nowrap;
+}
+.preferences-popover .preference-options label:hover { background: var(--cv-hover); }
+.preferences-popover .preference-options label:has(:checked) {
+  border-color: var(--cv-blue);
+  background: var(--cv-selected);
+  color: var(--color-text);
+  font-weight: 650;
+}
+.preferences-popover .preference-options input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+.preferences-popover .preference-options label:has(:focus-visible) { outline: 2px solid var(--cv-blue); outline-offset: -2px; }
+@media (pointer: coarse) {
+  .preferences-popover .preference-options label { min-height: 44px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .preferences-popover:popover-open { animation: preferences-popover-appear 120ms ease-out; }
+  @keyframes preferences-popover-appear { from { opacity: 0; } }
+}
 
 .classview-v2 #personal-wizard-dialog[open] {
   width: min(var(--cv-width), calc(100% - 2 * var(--cv-frame-gutter)));
@@ -659,7 +792,7 @@
 .classview-v2 .cv-editor-head .personal-wizard-progress li + li::before { content: "—"; color: var(--color-subtle); }
 .classview-v2 .cv-editor-head .personal-wizard-progress li.is-current { color: var(--color-text); font-weight: 700; }
 .classview-v2 .personal-wizard-step { width: 100%; padding: 16px 20px 25px; }
-.classview-v2 .personal-wizard-step:not(.personal-wizard-step--courses) { max-width: 760px; margin: 24px auto 0; }
+.classview-v2 .personal-wizard-step:not(.personal-wizard-step--courses, .personal-wizard-step--review) { max-width: 760px; margin: 24px auto 0; }
 .classview-v2 .personal-wizard-step h3 { font-size: 1.25rem; }
 .classview-v2 .personal-choice-grid { margin-top: 12px; }
 .classview-v2 .personal-choice-card label { border-radius: var(--cv-radius); background: var(--color-panel); }
@@ -700,9 +833,17 @@
 .classview-v2 .personal-wizard-card__state .personal-state-icon { width: .75rem; height: .75rem; }
 .classview-v2 .personal-wizard-card.is-selected { box-shadow: none; border-color: var(--cv-blue); background: var(--cv-picked); }
 .classview-v2 .personal-wizard-card.is-required { box-shadow: none; border-color: var(--color-warning-line); background: var(--cv-required); }
-.classview-v2 :is(.timetable-entry, .timetable-mobile-entry, .personal-wizard-card, .course-card)[data-tone] {
+.classview-v2 :is(.timetable-entry, .timetable-mobile-entry, .personal-wizard-card, .personal-review-course, .course-card)[data-tone] {
   box-shadow: inset 3px 0 var(--cv-tile-mark, transparent);
 }
+.classview-v2 .personal-review-profile span { border-radius: var(--cv-radius); background: var(--cv-secondary); }
+.classview-v2 .personal-review-week th { background: var(--color-panel); }
+.classview-v2 .personal-review-course {
+  min-height: calc(34 * var(--space-unit));
+  border-radius: var(--cv-radius);
+  background: var(--cv-tile, var(--color-surface));
+}
+.classview-v2 .personal-review-course .personal-wizard-card__title { font-size: .8125rem; }
 .classview-v2 .personal-wizard-card.is-linked { outline: 1px solid var(--cv-linked); outline-offset: 1px; }
 .classview-v2 .personal-wizard-card:is(.is-blocked, .is-ineligible) .personal-wizard-card__title { color: var(--cv-muted-text); }
 .classview-v2 .personal-weekly-summary {
@@ -809,6 +950,7 @@
   .cv-shell .results-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .cv-shell #course-filter-clear:disabled { display: none; }
   .cv-detail-grid { display: block; }
+  .cv-detail-back .cv-detail-back-link--personal { min-height: 44px; }
   .cv-detail-info { position: static; max-height: none; margin-bottom: 18px; }
   .classview-v2 #personal-wizard-dialog[open] { border: 0; border-radius: 0; }
   .cv-editor-head { grid-template-columns: minmax(0, 1fr) auto; padding: 9px; gap: 6px; }

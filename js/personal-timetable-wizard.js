@@ -641,11 +641,13 @@
       dom.selectionStatus.classList.toggle("is-error", Boolean(enrollmentErrors));
     };
 
+    const organizeWeek = () => weekly.organize(state.model, state.context.periods.periods, {
+      grade: state.gradeFilter,
+      category: state.categoryFilter,
+    });
+
     const renderSelection = () => {
-      state.week = weekly.organize(state.model, state.context.periods.periods, {
-        grade: state.gradeFilter,
-        category: state.categoryFilter,
-      });
+      state.week = organizeWeek();
       const { days, periodNumbers, visibleCount, selectedCount, booked } = state.week;
       if (!days.includes(state.weekday)) state.weekday = days[0] || 1;
       if (!periodNumbers.includes(state.period)) state.period = periodNumbers[0] || 1;
@@ -673,27 +675,75 @@
       renderStatus();
     };
 
+    const reviewCards = (items) => {
+      const cards = element("div", "personal-slot-cards");
+      for (const { courseId, required } of items) {
+        const course = courseFor(courseId);
+        const card = element("div", "personal-review-course");
+        card.dataset.courseId = courseId;
+        card.dataset.tone = global.ClassViewLayout?.courseTone(course.category || "") || "blue";
+        card.append(element("span", "personal-wizard-card__title", course.title || courseId));
+        if (required) card.append(element("span", "personal-review-course__required", "必修"));
+        cards.append(card);
+      }
+      return cards;
+    };
+
+    const reviewDays = (week) => {
+      const days = element("div", "personal-review-days");
+      for (const weekday of week.days) {
+        const slots = element("ol", "personal-review-slots");
+        for (const period of week.periodNumbers) {
+          const courses = week.booked.get(slotKey({ weekday, period }));
+          if (!courses?.length) continue;
+          const row = element("li", "personal-review-slot");
+          const periodLabel = element("span", "personal-review-slot__period", `${period}限`);
+          const time = week.periods[period];
+          if (time) periodLabel.append(element("span", "personal-week-time", `${time.start}–${time.end}`));
+          row.append(periodLabel, reviewCards(courses));
+          slots.append(row);
+        }
+        if (!slots.childElementCount) continue;
+        const day = element("section", "personal-review-day");
+        day.append(element("h4", "", `${dayNames[weekday]}曜日`), slots);
+        days.append(day);
+      }
+      return days;
+    };
+
     const renderReview = () => {
       dom.review.replaceChildren();
       if (!state.draftProfile || !state.model) return;
-      const heading = element("div", "personal-review-profile");
-      heading.append(
+      const week = organizeWeek();
+      const summary = element("div", "personal-review-summary");
+      const profile = element("div", "personal-review-profile");
+      profile.append(
         element("span", "", `${state.draftProfile.grade}年`),
         element("span", "", homeroomFor(state.draftProfile.homeroomId)?.label || state.draftProfile.homeroomId),
         element("span", "", state.draftProfile.term === "first" ? "前期" : "後期"),
       );
-      dom.review.append(heading);
-      const list = element("div", "personal-review-courses");
-      state.model.enrollment.items.forEach((item) => {
-        const row = element("div", "personal-review-course");
-        row.append(
-          element("strong", "", courseFor(item.courseId).title || item.courseId),
-          element("span", "", `${occupancyLabel(item.courseId)}${item.required ? " / 必修" : ""}`),
-        );
-        list.append(row);
-      });
-      if (!list.childElementCount) list.append(element("p", "personal-wizard-empty", "選択した授業はありません。"));
-      dom.review.append(list);
+      summary.append(profile, element("p", "personal-preview-count", `${week.selectedCount}科目・${week.booked.size}コマ`));
+      dom.review.append(summary);
+      if (!week.selectedCount) {
+        dom.review.append(element("p", "personal-wizard-empty", "選択した授業はありません。"));
+        return;
+      }
+
+      if (week.booked.size) {
+        const table = weekly.table(week, "personal-week-table personal-review-week", "選択した授業の週間時間割", (cell, slot) => {
+          const courses = week.booked.get(slotKey(slot));
+          if (courses?.length) cell.append(reviewCards(courses));
+        }, true);
+        dom.review.append(table, reviewDays(week));
+      }
+
+      const scheduled = new Set([...week.booked.values()].flat().map(({ courseId }) => courseId));
+      const unplaced = state.model.enrollment.items.filter(({ courseId }) => !scheduled.has(courseId));
+      if (unplaced.length) {
+        const section = element("section", "personal-review-unplaced");
+        section.append(element("h4", "", "曜日・時限を確認できない授業"), reviewCards(unplaced));
+        dom.review.append(section);
+      }
     };
 
     const canContinue = () => {

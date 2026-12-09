@@ -423,6 +423,7 @@
     const link = element("a", "text-link");
     link.href = courseListUrl;
     link.dataset.courseReturn = returnUrl ? returnSource : "catalog";
+    if (link.dataset.courseReturn === "personal") link.classList.add("cv-detail-back-link--personal");
 
     if (withArrow) {
       const arrow = element("span", "", "←");

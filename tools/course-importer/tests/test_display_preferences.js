@@ -48,8 +48,13 @@ assert.deepEqual(dataset, { theme: "dark", density: "standard", textSize: "large
 
 for (const page of ["index.html", "timetable.html", "courses.html", "course.html"]) {
   const html = fs.readFileSync(path.join(root, page), "utf8");
-  const bootstrap = html.indexOf('<script src="js/display-preferences.js?v=2"></script>');
+  const bootstrap = html.indexOf('<script src="js/display-preferences.js?v=4"></script>');
   assert.ok(bootstrap >= 0 && bootstrap < html.indexOf('rel="stylesheet"'));
-  assert.match(html, /id="display-preferences-button"/);
+  const trigger = html.match(/<button id="display-preferences-button"[^>]*>/)?.[0];
+  assert.ok(trigger);
+  assert.match(trigger, /aria-expanded="false"/);
+  assert.match(trigger, /aria-controls="display-preferences"/);
+  assert.match(trigger, /popovertarget="display-preferences"/);
+  assert.doesNotMatch(trigger, /aria-haspopup/);
 }
 console.log("Display preference bootstrap and storage fallback tests passed.");
