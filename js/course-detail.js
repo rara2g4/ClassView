@@ -484,8 +484,8 @@
     return section;
   };
 
-  const renderCourse = (course, sample) => {
-    const lesson = sample || course;
+  const renderCourse = (course, sample, reference) => {
+    const lesson = reference || sample || course;
     const fragment = document.createDocumentFragment();
     fragment.append(createReturnNavigation(), createCourseHeader(course));
     const layout = element("div", "cv-detail-grid");
@@ -500,8 +500,11 @@
     const offeringContent = element("div", "cv-offering-content");
     offering.append(offeringSummary, offeringContent);
     details.append(offering);
-    if (sample) {
-      prose.append(element("p", "cv-detail-sample-note", "授業紹介は架空の参考例です。"));
+    if (reference || sample) {
+      const note = reference
+        ? "授業紹介と制作例には、関連授業の架空のサンプルを使用しています。"
+        : "授業紹介は架空の参考例です。";
+      prose.append(element("p", "cv-detail-sample-note", note));
     }
     if (hasText(lesson.summary)) {
       const summary = element("section", "cv-detail-summary");
@@ -536,7 +539,7 @@
     root.setAttribute("aria-busy", "false");
     root.replaceChildren(fragment);
     document.body.classList.add("course-page-ready");
-    document.title = `${course.title || "授業詳細"}${sample ? "（参考例）" : ""} | ClassView`;
+    document.title = `${course.title || "授業詳細"}${reference || sample ? "（参考例）" : ""} | ClassView`;
     const updateContents = () => site.showDetailContents(
       [...prose.querySelectorAll("h2:not(.visually-hidden), h3:not(.visually-hidden)")],
     );
@@ -546,8 +549,9 @@
       updateContents();
     });
     const works = globalThis.ClassViewWorks;
-    void works?.loadForCourse(course).then((items) => {
-      const section = works.createSection(items);
+    void works?.loadForCourse(course, reference).then((items) => {
+      const usesReferenceWorks = Boolean(reference && items[0]?.courseId === reference.id);
+      const section = works.createSection(items, usesReferenceWorks);
       if (section) {
         worksPlaceholder.replaceWith(section);
         updateContents();
@@ -606,7 +610,12 @@
       }
 
       const sample = site.courseSampleFor(course, samples);
-      renderCourse({ ...course, category: groups.get(course.id) || course.category }, sample);
+      const referenceId = samples[course.id]?.referenceCourseId;
+      const canUseReference = !hasText(course.summary) || course.summary.startsWith("【架空の参考例】");
+      const reference = referenceId && canUseReference
+        ? courses.find((item) => item.id === referenceId)
+        : null;
+      renderCourse({ ...course, category: groups.get(course.id) || course.category }, sample, reference);
     } catch (error) {
       console.error("授業情報の読み込みに失敗しました。", error);
       renderLoadError();

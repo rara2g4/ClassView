@@ -99,19 +99,19 @@
 - `totalHours` は現行シラバスで「実時間としての合計 n 時間」と扱う Temporary interpretation が人間レビュー済み。来年度以降の形式変更可能性があるため、Schema の `provisional: true` は維持する。
 - public feedback summary は生成・publish できるが、public site で読み込んで表示する JavaScript は未実装。
 - works pipeline は実装済みだが、現在 tracked の 8 件はすべて架空の表示確認 sample。実在の学生作品運用へは未移行。
-- 発表ブランチの閲覧用時間割はPDFの1週分。Excelの年間取り込みには従来の確認作業が残る。
+- 学校全体の閲覧用時間割は提供PDFの2週分。Excelの年間取り込みには従来の確認作業が残る。
 - keyword classification の human-confirmation 方針は Project rule として決定済みだが、現行 parser は「説明会」「休暇」等の一部 keyword から `event` / `holiday` 等を直接確定し、専用確認 gate なしで保存可能な場合がある。
 - 個人時間割のdomain/storage Phase 1、前提public contract、B案4段階UIのproduction data loading接続を実装済み。現在の正式term境界日は未設定のため、学校全体表示を維持しつつ個人設定の完了を制限する。
 - 中間発表の履修候補はPDFに掲載された実枠から作成し、学年を使った手動選択を実演できる。架空データの切替は廃止した。
 
 ### 2026年12月の中間発表用データ
 
-- 提供PDFの2ページ目から、11月30日〜12月6日の授業101枠、12月2日3・4限の合同企業説明会、時限外の備考を転記した。時限のない備考は日付単位で保存した。土・日は資料に空欄として記載されている。
-- 全9ページ（11月23日〜翌年1月24日）から、同じ曜日・時限で複数週に現れた枠と「隔週」と明記された枠を履修候補に採用した。63科目・494枠。12月14日のセキュリティ応用の課外授業、卒業制作の発表に伴う枠、通常枠を確認できない単発枠は候補から除外した。通常枠を確認できなかったキャリアデザイン4は検索用の基本情報のみ登録した。
+- 先に提供されたPDFから11月30日〜12月6日の授業101枠と12月2日3・4限の合同企業説明会を転記した。追加のPDFから12月7日〜13日の授業114枠を反映した。後者には12月9日の卒業制作と12月13日の日曜授業4枠が含まれる。時限枠に記載されていない備考は日付単位で保存した。
+- 先に提供されたPDF全9ページ（11月23日〜翌年1月24日）から、同じ曜日・時限で複数週に現れた枠と「隔週」と明記された枠を履修候補に採用した。63科目・494枠。12月14日のセキュリティ応用の課外授業、卒業制作の発表に伴う枠、通常枠を確認できない単発枠は候補から除外した。通常枠を確認できなかったキャリアデザイン4は検索用の基本情報のみ登録した。
 - 基本情報1は年度、対象学年、担当姓が一致する既存シラバス `kihon` に対応づけた。同名の `kihon2` も保持した。ドローン特講[B]は既存の明示マッピングを使用した。異なる番号や複合表記は別授業として基本情報のみ追加した。
 - 発表版の授業検索・履修選択では、`data/presentation-course-groups.json` に授業IDごとに記録した6分類を使う。進級制作や卒業制作は「その他」に含める。週表示は授業や行事の登録がない土日を省く。
 - 63科目の授業詳細に、発表用時間割と同じ版の掲載曜日・時限、授業時間、教室、補足、日付別の開講枠を表示する。シラバス由来の概要・到達目標・授業の進め方とは別の開講情報として扱う。
-- 授業一覧・検索・詳細の通常表示では、授業紹介が空の107科目に `data/course-detail-samples.json` の本文を架空の参考例として表示する。本文が登録済みの12科目は登録内容を優先し、日付別の開講情報は詳細で確認できる。
+- 授業紹介が空の科目は `data/course-detail-samples.json` の本文を参考例として表示できる。時間割に掲載される5科目の詳細では、同ファイルの `referenceCourseId` で関連づけた授業の紹介と画像付き制作例を、架空の参考例として表示する。授業名・担当・開講情報は時間割側の科目を使い、正式な紹介が登録された場合はその内容を優先する。
 - PDFの掲載範囲は発表用の選択可能範囲とし、正式な学期境界や所属組は空のままにした。履修候補データの版が時間割と一致する場合だけ発表用の設定を使う。旧デモおよび正式用のプロフィールは引き継がない。
 
 ## Planned / known next steps
@@ -148,8 +148,8 @@ Human UX review 用 prototype は production の Current implementation では�
 | `data/course-works.json` | 8 fictional samples / 7 courses |
 | `data/course-feedback-summary.json` | 不存在 |
 | Timetable manifest | academic year `2026`、正式期間・所属組は未設定、`2026-11` と `2026-12` |
-| Public timetable range | 2026-11-30〜2026-12-06、7日、103枠 |
-| Public timetable kinds | `class` 101、`event` 2 |
+| Public timetable range | 2026-11-30〜2026-12-13、14日、217枠 |
+| Public timetable kinds | `class` 215、`event` 2 |
 | Public homeroom scope | 全枠未確認 |
 | Default timetable mapping | subjects 45、items 1、canonical groups 4、group mappings 4、homerooms 2 |
 
@@ -235,7 +235,7 @@ Current executable artifact:
 ## Known limitations
 
 - annual timetable save は 14 blocking の人間 review が必要。
-- 発表ブランチの閲覧用時間割は2026年11月30日〜12月6日の1週に限定される。
+- 閲覧用時間割の掲載期間は2026年11月30日〜12月13日の2週。
 - 現在のmanifestは正式な前期・後期境界日が未入力で `termPeriods: []` のため、日付からtermを解決すると `unresolved` になる。
 - 個人時間割UIはclient-side/localStorageのみで、認証・account同期・server-side personalizationはない。
 - public feedback summary の consumer がない。

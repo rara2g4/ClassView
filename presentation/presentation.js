@@ -73,7 +73,7 @@
   function openDemo(base, trigger) {
     const url = new URL(base, document.baseURI);
     url.search = new URLSearchParams({
-      date: "2026-12-02",
+      date: "2026-12-09",
       scope: "school",
       view: "week",
     }).toString();
