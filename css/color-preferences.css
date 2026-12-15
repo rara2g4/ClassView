@@ -1,0 +1,214 @@
+/* Existing page geometry is untouched. Only opt-in palettes override calendar ink. */
+.classview-v2[data-theme][data-palette] .cv-context .calendar-days button[aria-pressed="true"] {
+  color: var(--cv-on-blue);
+}
+.classview-v2[data-palette] .cv-shell :is(.timetable-entry, .timetable-mobile-entry):has(a:hover) {
+  filter: none;
+  background: var(--cv-hover);
+}
+
+#display-preferences :where(.color-open, .color-editor button) {
+  border: 1px solid var(--color-control-line);
+  border-radius: var(--cv-radius);
+  background: var(--color-panel);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+  min-height: 40px;
+  padding: 6px 10px;
+}
+#display-preferences .color-open {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  width: 100%;
+  margin-top: .55rem;
+  font-size: .85rem;
+}
+.color-open > :first-child { margin-inline-end: auto; font-weight: 600; }
+.color-name { font-size: .8rem; color: var(--color-subtle); }
+.color-chevron { font-size: 1.15rem; line-height: 1; }
+.color-strip {
+  height: 15px;
+  width: 55px;
+  border-radius: 3px;
+  border: 1px solid var(--color-control-line);
+  background: linear-gradient(to right, var(--sample-page) 25%, var(--sample-sidebar) 25% 50%,
+    var(--sample-accent) 50% 75%, var(--sample-text) 75%);
+}
+
+#display-preferences.editing-colors {
+  width: min(430px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto 16px auto auto;
+  padding: 0;
+  color: var(--color-text);
+  background: var(--color-panel);
+  overscroll-behavior: contain;
+  overflow: hidden;
+}
+#display-preferences.editing-colors::backdrop { background: transparent; }
+#display-preferences.editing-colors > :not(.color-editor) { display: none; }
+.color-editor {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 36px);
+  font-size: .85rem;
+}
+.color-scroll { padding: 18px 18px 0; overflow: auto; scroll-padding: 8px; }
+.color-heading, .color-actions, .color-field { display: flex; align-items: center; gap: 8px; }
+.color-heading { justify-content: space-between; flex-wrap: wrap; }
+.color-heading h2 { margin: 0; font-size: 1.05rem; }
+.color-modes { display: flex; gap: 4px; }
+#display-preferences .color-inspect { font-size: .76rem; padding-inline: 6px; }
+#display-preferences.inspecting {
+  inset: auto 0 12px;
+  margin: auto;
+  width: fit-content;
+  border-radius: 6px;
+}
+#display-preferences.inspecting .color-scroll { padding: 0; }
+#display-preferences.inspecting .color-heading > :not(.color-inspect),
+#display-preferences.inspecting .color-scroll > :not(.color-heading),
+#display-preferences.inspecting .color-footer { display: none; }
+.color-editor .color-help, .color-editor .color-warning {
+  font-size: .78rem;
+  line-height: 1.6;
+  margin: .65rem 0 .9rem;
+  color: var(--color-subtle);
+}
+.color-presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+#display-preferences .color-preset {
+  position: relative;
+  padding: 4px 4px 6px;
+  font-size: .74rem;
+  font-weight: 550;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#display-preferences .color-editor button[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+#display-preferences .color-preset[aria-pressed="true"]::after {
+  content: "✓";
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 4px;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+/* Miniature shell with a navigation rail and timetable. No external images. */
+.color-screen {
+  display: grid;
+  grid-template-columns: 26% 1fr;
+  height: 48px;
+  padding: 4px;
+  background: var(--sample-page);
+  border-radius: 3px;
+  margin-bottom: 5px;
+}
+.color-rail {
+  background:
+    linear-gradient(var(--sample-text) 0 0) 45% 15% / 60% 2px no-repeat,
+    linear-gradient(var(--sample-accent) 0 0) center 40% / 80% 5px no-repeat,
+    linear-gradient(var(--sample-text) 0 0) center 65% / 55% 1px no-repeat,
+    var(--sample-sidebar);
+}
+.color-board {
+  display: block;
+  background: linear-gradient(var(--sample-text) 0 0) 17% 16% / 42% 2px no-repeat, var(--sample-main);
+  padding: 12px 4px 4px;
+}
+.color-board::before, .color-board::after {
+  content: "";
+  display: block;
+  height: 44%;
+  background: linear-gradient(to right, var(--sample-accent) 44%, transparent 44% 53%,
+    color-mix(in srgb, var(--sample-accent) 35%, var(--sample-card)) 53%);
+}
+.color-board::after { margin-top: 3px; transform: rotate(180deg); opacity: .66; }
+
+.color-details { margin-top: 14px; border-top: 1px solid var(--color-line); }
+.color-details summary { padding: 13px 0; font-weight: 600; cursor: pointer; }
+.color-field { margin: 0 0 7px; }
+.color-field span { flex: 1; }
+#display-preferences .color-field input {
+  min-width: 0;
+  min-height: 38px;
+  background: var(--cv-shell);
+  color: var(--color-text);
+  border: 1px solid var(--color-control-line);
+  border-radius: var(--cv-radius);
+}
+#display-preferences .color-field input[type="color"] { padding: 2px; width: 48px; cursor: pointer; }
+#display-preferences .color-field input[type="text"] {
+  padding: 4px 8px;
+  width: 10.5ch;
+  font: .9rem ui-monospace, Consolas, monospace;
+}
+#display-preferences .color-field input[aria-invalid="true"] { border-color: var(--color-error); }
+#display-preferences .color-restore { width: 100%; margin: 6px 0 12px; }
+.color-footer {
+  flex: none;
+  margin-inline: 18px;
+  padding: 12px 0 16px;
+  background: var(--color-panel);
+  border-top: 1px solid var(--color-line);
+}
+.color-editor .color-warning { color: var(--color-warning); margin: 0 0 10px; }
+.color-warning:empty { display: none; }
+.color-actions { justify-content: flex-end; flex-wrap: wrap; gap: 6px; }
+#display-preferences .color-reset { border-color: transparent; padding-inline: 3px; margin-right: auto; }
+#display-preferences .color-save {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  border-color: var(--color-accent);
+  font-weight: 650;
+}
+#display-preferences :is(.color-open, .color-editor button):enabled:hover {
+  border-color: var(--color-accent);
+  text-decoration: underline;
+}
+@media (max-width: 600px) {
+  #display-preferences.editing-colors {
+    inset: auto 0 0;
+    width: 100%;
+    max-width: none;
+    max-height: 77dvh;
+    margin: auto 0 0;
+    border-radius: 10px 10px 0 0;
+  }
+  .color-editor { max-height: calc(77dvh - 2px); }
+  .color-scroll { padding: 14px 12px 0; }
+  .color-footer { margin-inline: 12px; }
+  .color-footer { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  #display-preferences .color-actions button { font-size: .8rem; padding-inline: 6px; }
+  #display-preferences .color-field input[type="text"] { font-size: 16px; }
+}
+@media (max-width: 420px) {
+  .color-presets { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  #display-preferences .color-preset {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px;
+    text-align: start;
+  }
+  .color-screen { flex: 0 0 40%; height: 40px; margin: 0; }
+  #display-preferences .color-preset[aria-pressed="true"]::after { left: 2px; }
+}
+@media (max-height: 460px) {
+  #display-preferences.editing-colors { max-height: 94dvh; }
+  .color-editor { display: block; max-height: calc(94dvh - 2px); overflow: auto; }
+}
